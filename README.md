@@ -32,7 +32,7 @@ See the in-app model guide, measurement notes and object references for assumpti
 
 ## Development
 
-I vibe-coded Orbythron with **Astra 6.3**. I described the simulations and controls I wanted, tried the resulting builds, and used feedback and screenshots to guide revisions.
+Orbythron was vibe-coded with **GPT-6.3 Astra**. I described the desired simulations and controls, tried the resulting builds, and used feedback and screenshots to guide revisions.
 
 ## References
 
