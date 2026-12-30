@@ -10,7 +10,7 @@ Orbythron is an interactive 3D universe simulator for desktop and mobile browser
 - **Find compact objects.** In **Explore catalog**, filter by black holes, neutron stars, magnetars or quasars. Choose **Locate in observable universe** to center the map on an object. The **Compact objects** layer toggles these markers.
 - **Explore cosmic time.** Choose **Cosmic expansion**, move the time slider, and toggle the comoving view to compare how the same structures appear in different coordinate systems.
 - **Run an experiment.** In Sandbox, pause the simulation, choose **Add matter**, then drag on the canvas to launch an object. Advance one step at a time to inspect its motion.
-- **Try Incursion.** Open the bottom of the sidebar, choose two or three universes including ours, then select **Begin incursion** to view an incursion as shown in the Marvel Cinematic Universe. Click or tap a planet to visit its surface. Press **Esc** or select **Return to space** to return to the overview.
+- **Try Incursion.** Orbythron’s take on colliding universes is loosely inspired by the concept of incursions in the Marvel Cinematic Universe. At the bottom of the sidebar, choose two or three universes including ours, then select **Begin incursion**. Click or tap a planet to visit its surface. Press **Esc** or select **Return to space** to return to the overview.
 
 ## Controls
 
