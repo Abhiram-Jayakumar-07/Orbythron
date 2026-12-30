@@ -99,7 +99,7 @@ link('Stellar coordinates','https://en.wikipedia.org/wiki/List_of_nearest_stars'
 }else{
 if(p.region)button('Explore in 3D',()=>inspect(p.name,p))
 if(p.pos&&!p.region)button('Rotatable globe',()=>inspect(p.name,p))
-if(r.url)link('NASA reference',r.url);if(r.constellation)link('Distance and direction table','https://en.wikipedia.org/wiki/List_of_Messier_objects')}
+if(r.url)link('Source',r.url);if(r.constellation)link('Distance and direction table','https://en.wikipedia.org/wiki/List_of_Messier_objects')}
 $('aside').classList.remove('open')
 }
 function selectMarker(p){
@@ -227,6 +227,7 @@ const lightTracer={name:'Luminous matter tracer',simulated:true,description:'Ill
 const originMarker={name:'Solar System',origin:true,description:'Observer location in the Milky Way. Nearby star systems are plotted relative to the Sun. The origin is a choice of coordinates, not a physical center of the universe.'}
 const atlasPoints=[]
 function buildAtlas(){
+compactSources()
 const lyPerMpc=3261563.777
 for(let r of [...nearPoints,...mObjects])atlasPoints.push({...r,layer:r.planets?'hostLayer':'messLayer',mpc:r.ly/lyPerMpc})
 for(let [key,ra,dec,z] of [...distantData,...burstData]){
@@ -236,10 +237,15 @@ let mpc=lightDistance(1/(1+z))*1e9/lyPerMpc
 let url=burst?'https://swift.gsfc.nasa.gov/archive/grb_table/fullview/':'https://en.wikipedia.org/wiki/'+key
 let description=[type,'Reported redshift z ≈ '+z,'RA '+ra+'° · Dec '+dec+'°','Comoving distance ≈ '+(mpc/1000).toPrecision(4)+' Gpc',burst?'Swift BAT localization. The marker records a transient event, not a permanent light source.':'Equatorial coordinates · J2000','Distance inferred with flat ΛCDM, H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315.'].join('\n')
 let obj={name,description,ra,dec,sourceZ:z,mpc,burst,url,layer:burst?'burstLayer':'farLayer',group:type}
+if(['3C 279','3C 273','3C 454.3','TON 618','ULAS J1342+0928','ULAS J1120+0641','3C 9','S5 0014+81'].includes(name)){
+ obj.compact='quasar';obj.group='Quasar';obj.layer='compactLayer'
+ obj.description=description.replace(type,'Quasar · accreting supermassive black hole')
+ obj.url=name.startsWith('ULAS J1342')?'https://arxiv.org/abs/1712.01860':name.startsWith('ULAS J1120')?'https://arxiv.org/abs/1106.6088':'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(name)
+}
 atlasPoints.push(obj)
 if(!records.some(p=>p.name===name))records.push(obj)}
 for(let p of atlasPoints)place(p,atlasRadius(p.mpc))
-$('#atlasNotes').onclick=()=>dialog('<b>Reading the map</b><p>The map samples 15 nearby planetary systems, the 110 Messier entries, 16 distant sources and 218 historical gamma-ray bursts. These catalogs have different selection effects. Empty areas do not imply an absence of matter.</p><p>Directions use equatorial right ascension and declination. Compressed radius separates nearby systems from distant sources. Linear mode uses one distance scale, so nearby markers can overlap. Choose a name from the inspector to resolve overlaps.</p><p>For distant sources the plotted comoving radius is the integral of c/H(z) from zero to the measured redshift. Flat ΛCDM assumes H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 0.000092. The outer circle is the projected model particle horizon. Radii are not light travel times.</p><p>Local distances are approximate catalog values, using midpoints for ranges. Swift markers use BAT coordinates and a reported line redshift. They show past events and have positional and redshift uncertainties. Inspect individual markers for references.</p><a target="_blank" href="https://swift.gsfc.nasa.gov/archive/grb_table/fullview/">NASA Swift table ↗</a> · <a target="_blank" href="https://arxiv.org/abs/astro-ph/9905116">Cosmological distances ↗</a>')
+$('#atlasNotes').onclick=()=>dialog('<b>Reading the map</b><p>The map samples 34 neutron stars, 3 black holes, 15 nearby planetary systems, the 110 Messier entries, 16 distant sources including 8 quasars and 218 historical gamma-ray bursts. These catalogs have different selection effects. Empty areas do not imply an absence of matter.</p><p>Directions use equatorial right ascension and declination. Compressed radius separates nearby systems from distant sources. Linear mode uses one distance scale, so nearby markers can overlap. Choose a name from the inspector to resolve overlaps.</p><p>For distant sources the plotted comoving radius is the integral of c/H(z) from zero to the measured redshift. Flat ΛCDM assumes H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 0.000092. The outer circle is the projected model particle horizon. Radii are not light travel times.</p><p>Local distances are approximate catalog values, using midpoints for ranges. Swift markers use BAT coordinates and a reported line redshift. They show past events and have positional and redshift uncertainties. Inspect individual markers for references.</p><a target="_blank" href="https://swift.gsfc.nasa.gov/archive/grb_table/fullview/">NASA Swift table ↗</a> · <a target="_blank" href="https://arxiv.org/abs/astro-ph/9905116">Cosmological distances ↗</a>')
 $('#linear').onchange=()=>{resetAtlas();for(let p of atlasPoints)place(p,atlasRadius(p.mpc))}
 $('#homeStar').onclick=goSolar
 $('#inSky').onclick=()=>zoomAtlas(1.45)
@@ -278,7 +284,7 @@ let labels=[]
 for(let p of points){
 let [x,y,d]=skyProject(...p.coords)
 if(x<0||y<70||x>W||y>L)continue
-let color=colors[p.layer],r=(p.burst?2.25:p.sourceZ?5:3.1)*(1+.26*d)
+let color=engineColors[p.compact]||colors[p.layer],r=(p.compact?7:p.burst?2.25:p.sourceZ?5:3.1)*(1+.26*d)
 if(chosen===p){g.strokeStyle='#fff';g.beginPath();g.arc(x,y,r+6,0,T);g.stroke()}
 r*=Math.min(6,Math.max(1,Math.sqrt(cam.z)))
 glow(x,y,r*2.5,color+'66');renderSource(p,x,y,r,color);hits.push({x,y,p,r:Math.max(9,r)})

@@ -29,6 +29,7 @@ function mapCredit(key){
 // Small atlas models use the same camera basis as the position map.
 const atlasModels=new WeakMap()
 function renderSource(p,x,y,r,color,flightBasis){
+if(p.compact)return drawEngine(g,p,x,y,r,flightBasis?bearing:cam.a,flightBasis?elevation:cam.e)
  let model=atlasModels.get(p)
  if(!model){
  let seed=[...p.name].reduce((n,ch)=>n*31+ch.charCodeAt(0)|0,17),random=rng(seed)

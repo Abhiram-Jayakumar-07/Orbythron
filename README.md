@@ -7,8 +7,10 @@ Orbythron is an interactive 3D universe simulator for desktop and mobile browser
 ## Try it
 
 - **Explore the sky.** Open the menu in Our Universe and choose **Explore catalog**. Click a marker or its label in **Intergalactic flight** to open its catalog entry. Choose **Solar System** to inspect planetary orbits and rotate textured globes. Venus offers atmospheric and radar views.
+- **Find compact objects.** In **Explore catalog**, filter by black holes, neutron stars, magnetars or quasars. Choose **Locate in observable universe** to center the map on an object. The **Compact objects** layer toggles these markers.
 - **Explore cosmic time.** Choose **Cosmic expansion**, move the time slider, and toggle the comoving view to compare how the same structures appear in different coordinate systems.
 - **Run an experiment.** In Sandbox, pause the simulation, choose **Add matter**, then drag on the canvas to launch an object. Advance one step at a time to inspect its motion.
+- **Try Incursion 👽 🙃.** Open the bottom of the sidebar, choose two or three universes including ours, then select **Begin incursion**. Click or tap a planet to visit its surface. Press **Esc** or select **Return to space** to return to the overview.
 
 ## Controls
 
@@ -30,7 +32,9 @@ The catalog contains selected astronomical objects. Galaxy shapes, dust and star
 
 The sandbox includes classical mechanics, relativistic approximations, a hydrogen 1s model and ΛCDM expansion. These models have different assumptions and scales. Treat the results as educational simulations. Precision orbit prediction and research measurements require independent validation.
 
-The hidden Incursion sequence is fictional and separate from the physics models.
+The compact-object layer contains 45 targets, including 3 black holes, 34 neutron stars (20 of them magnetars) and 8 quasars. Neutron-star data draw on the [ATNF Pulsar Catalogue](https://www.atnf.csiro.au/research/pulsar/psrcat/) and [McGill Magnetar Catalog](https://www.physics.mcgill.ca/~pulsar/magnetar/main.html). Individual entries link to sources. Distances are estimates, and spin periods reflect published measurements. Disks, jets and magnetic fields are artistic interpretations.
+
+Incursion is a fictional scenario separate from the physics models.
 
 Planetary maps come from [Solar System Scope](https://www.solarsystemscope.com/textures/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and [Stellarium](https://github.com/Stellarium/stellarium/tree/master/textures) ([individual credits and licenses, section 4.3](maps/Stellarium-credits.txt), [GPL v2](maps/GPL-2.txt)). Orbythron projects and shades the maps on 3D bodies. Some maps include inferred features. Visible terrain does not represent measured elevation geometry.
 

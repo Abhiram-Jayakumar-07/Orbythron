@@ -2,7 +2,7 @@
 // +X from Sun toward center, +Z toward Galactic north.
 const vecAdd=(a,b,k=1)=>a.map((v,i)=>v+k*b[i])
 const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
-const homePos=[-26.7,0,0],galaxy={name:'Milky Way',pos3:[0,0,0],description:'Our barred spiral galaxy. The disk, dust and starlight are a procedural reconstruction.'}
+const homePos=[-8.277*3.261563777,0,0],galaxy={name:'Milky Way',pos3:[0,0,0],description:'Our barred spiral galaxy. The disk, dust and starlight are a procedural reconstruction.'}
 const solarMark={...originMarker,pos3:homePos,description:'The Sun lies about 27,000 light-years from the Galactic center. This beacon identifies the Solar System.'}
 const flightTargets=[galaxy,solarMark]
 let eye=[0,0,0],bearing=0,elevation=0,field=.15,flySpeed=140,flyKeys=new Set(),flyLast=0,flyDrag=null,renderKey='',idleAt=0,flyFocus=galaxy
@@ -140,15 +140,16 @@ try{if(renderVolume)flightImage=renderVolume(camera,localB,f,quality)}catch(err)
 if(!flightImage){renderDisk(localB,f,quality,camera);flightImage=milkyImage}
 renderKey=hash}
 g.fillStyle='#04060d';g.fillRect(0,0,W,L);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(flightImage,0,0,W,L)
-let used=[],n=0
+let used=[],n=0,focusedDisk=null
 for(let p of flightTargets.slice().sort((a,b)=>Number(b===flyFocus)-Number(a===flyFocus))){
 let q=projectFree(p.pos3,B,f)
 if(!q)continue
 let [x,y,d]=q
+if(focusedDisk&&H(x-focusedDisk.x,y-focusedDisk.y)<focusedDisk.size)continue
 if(x<0||x>W||y<70||y>L)continue
 n++
 let marked=p===chosen||p===flyFocus||p===solarMark
-let color=p===solarMark?'#ffda8c':p.burst?'#ffb8c1':p.planets?'#ffcfac':'#bfdcff'
+let color=p.compact?engineColors[p.compact]:p===solarMark?'#ffda8c':p.burst?'#ffb8c1':p.planets?'#ffcfac':'#bfdcff'
 let size=p===galaxy?6:marked?3:p.burst?1.3:p.planets?.6:1.25
 if(p!==diskTarget){
 if((p.group==='Galaxy'||p===galaxy)&&d>0){
@@ -158,7 +159,7 @@ renderSource(p,x,y,radius,color,B)
 }}
 g.globalAlpha=marked?1:p.planets?.16:.65
 if(!p.planets)glow(x,y,size*4,color+'a8')
-if(p.planets||p===solarMark){size=Math.min(50,Math.max(2,f*.000005/d));g.globalAlpha=1;renderSource(p,x,y,size,color,B)}else disc(x,y,size,color);g.globalAlpha=1}
+if(p.compact){size=p===flyFocus?Math.min(W,L)*.15:marked?11:6;if(p===flyFocus)focusedDisk={x,y,size};g.globalAlpha=1;renderSource(p,x,y,size,color,B)}else if(p.planets||p===solarMark){size=Math.min(50,Math.max(2,f*.000005/d));g.globalAlpha=1;renderSource(p,x,y,size,color,B)}else disc(x,y,size,color);g.globalAlpha=1}
 if(marked&&(labelMode==='on')){g.beginPath();g.arc(x,y,10,0,T);g.strokeStyle=color+'bc';g.lineWidth=1;g.stroke()}
 hits.push({x,y,p,r:Math.max(14,size+2)})
 if(!(labelMode==='on'))continue

@@ -168,13 +168,14 @@ function showWide(html){
 dlg.classList.add('wide');$('article').innerHTML=html
 if(!dlg.open)dlg.showModal()}
 function catalog(){
-showWide('<b>Our Universe</b><p>'+records.length+' entries · selected objects and structures</p><button id=finder>✧　Messier sky finder</button><input type=search id=find placeholder="Search Andromeda, galaxy, Titan, M31…" aria-label="Search catalog"><div id=results></div>')
+showWide('<b>Our Universe</b><p>'+records.length+' entries · selected objects and structures</p><button id=finder>✧　Messier sky finder</button><select id=objectClass aria-label="Object category"><option value="">All objects</option><option value="hole">Black holes</option><option value="neutron">All neutron stars</option><option value="magnetar">Magnetars</option><option value="quasar">Quasars</option></select><input type=search id=find placeholder="Search Andromeda, galaxy, Titan, M31…" aria-label="Search catalog"><div id=results></div>')
 function list(){let q=$('#find').value.toLowerCase()
 $('#results').replaceChildren()
-for(let p of records)if([p.name,p.group,p.description,p.constellation].join(' ').toLowerCase().includes(q)){
+let category=$('#objectClass').value
+for(let p of records)if((!category||p.compact===category||category==='neutron'&&['magnetar','pulsar'].includes(p.compact))&&[p.name,p.group,p.description,p.constellation].join(' ').toLowerCase().includes(q)){
 let b=document.createElement('button');b.innerHTML=p.name+'<br><small>'+p.group+'</small>';b.onclick=()=>{if(solar()){selected=scope==="solar"?items.find(q=>q.name===p.name):null;viewDetails(selected||p);inspect(p.name,selected||p)}else inspect(p.name)};$('#results').append(b)}
 if(!$('#results').childElementCount)$('#results').textContent='No matching catalog entries.'}
-$('#find').oninput=list;$('#finder').onclick=skyFinder;list()}
+$('#objectClass').onchange=list;$('#find').oninput=list;$('#finder').onclick=skyFinder;list()}
 function viewport(draw,click,initial=.2){
 let v=$('#view'),b=v.getContext('2d'),a=initial,e=.15,zoom=1,hold,px=0,py=0,targetA=a,targetE=e,frame=0,lastTime=0
 function paint(){
@@ -231,8 +232,18 @@ function inspect(name,body){
 let p=records.find(q=>q.name===name)||(body?.description?body:null)||{name,group:'Sandbox',description:'Illustrative '+(body?.type||'object')+' in the current simulation.',kind:body?.type==='Star'?'star':'rock'}
 let source=p.url?'<a target="_blank" href="'+p.url+'">Source ↗</a>':''
 if(p.constellation)source+=' · <a target="_blank" href="https://en.wikipedia.org/wiki/List_of_Messier_objects">Position table ↗</a> · <a target="_blank" href="https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M'+(mObjects.indexOf(p)+1)+'">SIMBAD ↗</a>'
-showWide('<b>'+name+'</b><p>'+p.description+'</p>'+(p.constellation?'<p>'+p.constellation+' · Approx. RA '+p.ra+'° · Dec '+p.dec+'° · Apparent magnitude '+p.mag+'</p>':'')+viewer+'<small id=caption></small><p>'+source+'</p>')
+showWide('<b>'+name+'</b><p style="white-space:pre-line">'+p.description+'</p>'+(p.constellation?'<p>'+p.constellation+' · Approx. RA '+p.ra+'° · Dec '+p.dec+'° · Apparent magnitude '+p.mag+'</p>':'')+viewer+'<small id=caption></small><p>'+source+'</p>')
 $('#backList').onclick=catalog
+if(p.compact){
+ $('#caption').textContent='Artist’s model. Size, orientation, brightness, disks, fields and jets are illustrative.'
+ if(solar()){
+ let locate=document.createElement('button')
+ locate.textContent='Locate in observable universe'
+ locate.onclick=()=>{dlg.close();shiftScope('horizon');let target=atlasPoints.find(q=>q.name===p.name);$('#focus').value=target.name;selectMarker(target);$('aside').classList.remove('open')}
+ $('#caption').before(locate)
+ }
+ viewport((b,w,h,a,e,z)=>drawEngine(b,p,w/2,h/2,Math.min(w,h)*.31*z,a,e),null,.4);return
+}
 let planet=elements.find(row=>row[0]===name)
 let sphere=(body?.color?{...body,surface:null,cache:null}:body?.planets||body?.host?{name,type:body.host?"Planet":"Star",color:body.host?"#74b1e5":"#ffaf68"}:null)||items.find(q=>q.name===name)||(planet?{name,color:planet[8],type:'Planet'}:null)||{name,color:p.kind==='star'?'#ffad42':'#a6a5aa',type:p.kind==='star'?'Star':'Moon'}
 sphere={...sphere,inspection:true,cache:null,surface:null}
