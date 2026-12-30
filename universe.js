@@ -60,11 +60,11 @@ $('#focus').hidden=scope==='history'
 $('#ageHelp').hidden=scope!=='history'
 $('#guide').textContent=isWide()?'Drag to orbit · Scroll to zoom · Select a marker':'Drag to orbit · Click a body · Scroll to zoom'
 $('#selection').hidden=true;info.hidden=true
-$('#scopeInfo').textContent=scope==='horizon'?'Selected sources, not a complete survey. Directions are equatorial. Distance rings use comoving Mpc at high redshift. Shift-drag to pan.':scope==='history'?'Flat ΛCDM · illustrative comoving tracers. Purple traces represent dark matter.':scope==='near'?'Exoplanet hosts · linear scale · light-years from the Sun. Select a system for its planets.':'Messier sample · sky directions with logarithmically compressed distances from Earth.'
+$('#scopeInfo').textContent=scope==='horizon'?'Selected sources, not a complete survey. Directions are equatorial. Distance rings use comoving Mpc at high redshift. Middle-drag to pan.':scope==='history'?'Flat ΛCDM · illustrative comoving tracers. Purple traces represent dark matter.':scope==='near'?'Exoplanet hosts · linear scale · light-years from the Sun. Select a system for its planets.':'Messier sample · sky directions with logarithmically compressed distances from Earth.'
 cam={a:.55,e:.38,z:1}
 if(flightMode()){
 $('#scopeInfo').textContent='Random viewpoints near distant Messier galaxies. Disk size, orientation, starlight and dust are illustrative. Shift-drag switches between orbit and free look. Marker directions use translated catalog positions, without corrections for light travel or object motion. Flight speeds are for navigation.'
-$('#guide').textContent='Drag to rotate · Shift-drag to look around · WASD to fly'
+$('#guide').textContent='Drag to rotate · Middle-drag to pan · WASD to fly'
 }
 let list=flightMode()?flightTargets.map(p=>p.name):scope==='horizon'?atlasPoints.map(p=>p.name):scope==='near'?Object.keys(byHost):mObjects.map(x=>x.name)
 $('#focus').replaceChildren(new Option('Find a marker…',''),...list.map(n=>new Option(n,n)))
@@ -83,6 +83,7 @@ if(r.constellation)$('#selectionText').textContent+='\n'+r.constellation+' · RA
 if(p.planets)$('#selectionText').textContent+='\nHost RA '+p.ra+'° · Dec '+p.dec+'°'
 if(scope==='horizon'&&p.mpc)$('#selectionText').textContent+='\nMap radius ≈ '+Number(p.mpc.toPrecision(4))+' Mpc'
 if(flightMode()&&p.pos3)button('Center in view',()=>{aim(p);frameTarget()})
+if(!p.origin&&!p.pos)button('Explore in 3D',()=>inspect(p.name,p))
 if(p.sourceZ){
 link(p.burst?'NASA Swift · GRB table':'Position & redshift source',p.url)
 if(p.name==='JADES-GS-z14-0')link('ALMA measurement','https://arxiv.org/abs/2409.20549')
@@ -96,6 +97,7 @@ for(let planet of byHost[r.host||p.name])button(planet.name,()=>viewDetails(plan
 link('NASA Exoplanet Archive',r.host?r.url:'https://exoplanetarchive.ipac.caltech.edu/')
 link('Stellar coordinates','https://en.wikipedia.org/wiki/List_of_nearest_stars');link('Nearby planet data','https://en.wikipedia.org/wiki/List_of_nearest_exoplanets')
 }else{
+if(p.region)button('Explore in 3D',()=>inspect(p.name,p))
 if(p.pos&&!p.region)button('Rotatable globe',()=>inspect(p.name,p))
 if(r.url)link('NASA reference',r.url);if(r.constellation)link('Distance and direction table','https://en.wikipedia.org/wiki/List_of_Messier_objects')}
 $('aside').classList.remove('open')
@@ -179,9 +181,9 @@ let dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
 let side=W>880&&!document.body.classList.contains('fold')?290:0
 skyX=(W+side)/2;skyY=(L+(scope==='history'?-100:45))/2;skyRadius=Math.min((W-side)*.44,(L-110)*.48)
 hits=[];info.hidden=true;g.clearRect(0,0,W,L)
+skyX+=panX;skyY+=panY
 if(flightMode()){flyDraw(now);return}
 if(scope==='history'){drawHistory(dt);return}
-skyX+=panX;skyY+=panY
 if(scope==='horizon'){drawAtlas();return}
 let close=scope==='near',points=close?nearPoints:mObjects
 state.textContent='PRESENT-DAY ATLAS'
@@ -193,15 +195,16 @@ g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...skyProject(d*cos(i*T/100),d*sin
 g.lineWidth=1;g.strokeStyle='#699bd35c';g.stroke()
 g.fillStyle='#90afdc';g.textAlign='left';g.fillText(r.toLocaleString('en-US')+' ly',...skyProject(d,0,0))}
 glow(skyX,skyY,19,'#ffbd67cc');disc(skyX,skyY,4,'#ffe6b1')
-let used=[]
+hits.push({x:skyX,y:skyY,p:originMarker});let used=[]
 for(let p of points.slice().sort((x,y)=>Number(y===chosen)-Number(x===chosen))){
 let [x,y,d]=skyProject(...p.coords),sel=chosen===p||chosen?.host===p.name
 if(sel&&(x<0||x>W||y<70||y>L))continue
 let r=(close?6:3.5)+d*1.5,color=close?'#ffaf7a':p.group==='Galaxy'?'#ac99ff':'#86d6ff'
 if(sel){g.strokeStyle='#ffffff';g.beginPath();g.arc(x,y,14,0,T);g.stroke()}
-glow(x,y,r*4,color+'99');disc(x,y,r,color)
-hits.push({x,y,p})
-if($('#skyNames').checked&&(sel||!used.some(([u,v])=>Math.abs(x-u)<105&&Math.abs(y-v)<19))){
+r*=Math.min(6,Math.max(1,Math.sqrt(cam.z)))
+glow(x,y,r*2.3,color+'77');renderSource(p,x,y,r,color)
+hits.push({x,y,p,r:Math.max(9,r)})
+if((labelMode==='on')&&(sel||!used.some(([u,v])=>Math.abs(x-u)<105&&Math.abs(y-v)<19))){
 g.fillStyle=sel?'white':'#e1e6ff';g.textAlign='center';g.font='12px Arial';labelHit(p,close||sel?p.name:p.name.split(' ·')[0],x,y+r+15);used.push([x,y])}
 }
 }
@@ -243,7 +246,7 @@ $('#inSky').onclick=()=>zoomAtlas(1.45)
 $('#outSky').onclick=()=>zoomAtlas(1/1.45)
 $('#skyReset').onclick=resetAtlas
 }
-function resetAtlas(){if(flightMode()){frameTarget();return}panX=panY=0;cam={a:.55,e:.38,z:1}}
+function resetAtlas(){panX=panY=0;motion=null;if(flightMode()){frameTarget();return}panX=panY=0;cam={a:.55,e:.38,z:1}}
 function zoomAtlas(f,x=skyX-panX,y=skyY-panY){
 if(flightMode()){flyZoom(f);return}
 let newZoom=Math.min(100,Math.max(.09,cam.z*f)),s=newZoom/cam.z
@@ -277,10 +280,11 @@ let [x,y,d]=skyProject(...p.coords)
 if(x<0||y<70||x>W||y>L)continue
 let color=colors[p.layer],r=(p.burst?2.25:p.sourceZ?5:3.1)*(1+.26*d)
 if(chosen===p){g.strokeStyle='#fff';g.beginPath();g.arc(x,y,r+6,0,T);g.stroke()}
-glow(x,y,r*4.7,color+'88');disc(x,y,r,color);hits.push({x,y,p})
-if($('#skyNames').checked&&(!p.burst||chosen===p||cam.z>2))labels.push({p,x,y:y+r+15})}
+r*=Math.min(6,Math.max(1,Math.sqrt(cam.z)))
+glow(x,y,r*2.5,color+'66');renderSource(p,x,y,r,color);hits.push({x,y,p,r:Math.max(9,r)})
+if((labelMode==='on')&&(!p.burst||chosen===p||cam.z>2))labels.push({p,x,y:y+r+15})}
 glow(skyX,skyY,22,'#ffb331d6');disc(skyX,skyY,5,'#fff5ca');hits.push({p:originMarker,x:skyX,y:skyY})
-if(!$('#skyNames').checked)return
+if(!(labelMode==='on'))return
 let boxes=[]
 g.font='12px Arial';g.textAlign='center'
 labels.push({p:originMarker,x:skyX,y:skyY+20})
@@ -292,23 +296,34 @@ boxes.push([x,y,w]);g.fillStyle=chosen===p?'white':'#d2dbf1';labelHit(p,text,x,y
 }
 function distanceHit(v,x,y){
 let a=Math.abs(v.x-x),b=Math.abs(v.y-y)
-return v.w?(a<=v.w&&b<9?0:Infinity):Math.hypot(a,b)}
+return v.w?(a<=v.w&&b<=(v.h||9)?0:Infinity):Math.hypot(a,b)}
+function flightPicks(x,y){
+ let scores=new Map()
+ for(let hit of hits){
+ let d=distanceHit(hit,x,y)
+ if(d>(hit.r||0))continue
+ // Prefer a direct point or label hit over a large galaxy in the background.
+ let score=hit.w?0:hit.extended?100+d:d
+ if(score<(scores.get(hit.p)??Infinity))scores.set(hit.p,score)
+ }
+ return [...scores.keys()].sort((a,b)=>scores.get(a)-scores.get(b))
+}
 function pickSky(x,y){
-let candidates=hits.map(v=>[distanceHit(v,x,y),v.p]).filter(([d])=>d<(scope==='history'?5:10)).sort((a,b)=>a[0]-b[0])
+let candidates=flightMode()?[]:hits.map(v=>[v.r?distanceHit(v,x,y)*9/v.r:distanceHit(v,x,y),v.p]).filter(([d])=>d<(scope==='history'?5:10)).sort((a,b)=>a[0]-b[0])
 if(!flightMode()&&scope!=='history'&&scope!=='horizon'&&H(x-skyX,y-skyY)<9)candidates.unshift([0,originMarker])
-let list=[...new Set(candidates.map(v=>v[1]))]
+let list=flightMode()?flightPicks(x,y):[...new Set(candidates.map(v=>v[1]))]
 if(!list.length&&flightMode()&&insideDisk(x,y))list.push(diskTarget)
 if(!list.length){$('#selection').hidden=true;chosen=null;return}
-if(flightMode())list.sort((a,b)=>Number(b===solarMark)-Number(a===solarMark)||Number(b===flyFocus)-Number(a===flyFocus))
-let p=list[0];viewDetails(p)
+
+let p=list[0];showEntry(p)
 if(list.length>1){
 let el=document.createElement('select');el.setAttribute('aria-label','Overlapping markers')
 for(let item of list)el.add(new Option(item.name))
-el.onchange=()=>{viewDetails(list[el.selectedIndex]);$('#extra').prepend(el)}
+el.onchange=()=>{showEntry(list[el.selectedIndex]);$('#extra').prepend(el)}
 $('#extra').prepend(el)}}
 function pickSolar(x,y){
 let found=solarHits.filter(v=>distanceHit(v,x,y)<(v.r||0)+3).sort((a,b)=>Number(!!a.region)-Number(!!b.region)||distanceHit(a,x,y)-distanceHit(b,x,y))
 let v=found[0]
 if(!v){selected=null;chosen=null;$('#selection').hidden=true;return}
 selected=v.p||null
-viewDetails(v.p||records.find(r=>r.name===v.region))}
+showEntry(v.p||records.find(r=>r.name===v.region))}

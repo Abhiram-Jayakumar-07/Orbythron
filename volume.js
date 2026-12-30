@@ -118,7 +118,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,x
 gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(0)
 return function drawVolume(camera,B,f,quality){
 if(gl.isContextLost())return null
-let scale=Math.min(Math.max(1,devicePixelRatio),2.5,Math.sqrt(7600000/(W*L)))
+let scale=Math.min(Math.max(1,devicePixelRatio),2.5,Math.sqrt((quality?7600000:380000)/(W*L)))
 let w=Math.round(W*scale),h=Math.round(L*scale)
 if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
 gl.viewport(0,0,w,h)

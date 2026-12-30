@@ -67,11 +67,11 @@ flyDrag.distance=H(...vecAdd(eye,flyFocus.pos3,-1))
 if(flyDrag.orbit){
 let v=vecAdd(flyFocus.pos3,eye,-1)
 flyDrag[2]=Math.atan2(v[1],v[0]);flyDrag[3]=Math.atan2(v[2],H(v[0],v[1]))}}
-function rotateFlight(e){
+function rotateFlight(e,flyDrag){
 if(!flyDrag)return
-let scale=flyDrag.orbit?4/Math.min(W,L):1/focal()
-bearing=flyDrag[2]+(e.x-flyDrag[0])*scale/(flyDrag.orbit?1:Math.max(.1,cos(flyDrag[3])))
-elevation=Math.max(-1.5707,Math.min(1.5707,flyDrag[3]+(e.y-flyDrag[1])*scale))
+let scale=flyDrag.orbit?3.6/Math.max(440,Math.min(W,L)):1/focal()
+bearing=flyDrag[2]-(e.x-flyDrag[0])*scale/(flyDrag.orbit?1:Math.max(.1,cos(flyDrag[3])))
+elevation=Math.max(-1.5707,Math.min(1.5707,flyDrag[3]-(e.y-flyDrag[1])*scale))
 if(flyDrag.orbit)eye=vecAdd(flyFocus.pos3,frameBasis()[0],-flyDrag.distance)}
 function focal(){return Math.min(L*.86,(W-(W>880&&!document.body.classList.contains('fold')?290:0))*.89)/(2*Math.tan(field/2))}
 function projectFree(pos,basis,f){
@@ -153,21 +153,20 @@ let size=p===galaxy?6:marked?3:p.burst?1.3:p.planets?.6:1.25
 if(p!==diskTarget){
 if((p.group==='Galaxy'||p===galaxy)&&d>0){
 let radius=Math.min(130,f*(p.name.startsWith('M31 ')?49:p.name.startsWith('M33 ')?25:12)/d)
-if(radius>3){
-g.save();g.translate(x,y);g.rotate(-.62);g.scale(1,.42)
-glow(0,0,radius,'#c0cfffab');glow(0,0,radius*.5,'#ffeacaaa');g.restore()
+if(radius>3){hits.push({p,x,y,r:radius,extended:true});
+renderSource(p,x,y,radius,color,B)
 }}
 g.globalAlpha=marked?1:p.planets?.16:.65
 if(!p.planets)glow(x,y,size*4,color+'a8')
-disc(x,y,size,color);g.globalAlpha=1}
-if(marked&&$('#skyNames').checked){g.beginPath();g.arc(x,y,10,0,T);g.strokeStyle=color+'bc';g.lineWidth=1;g.stroke()}
-hits.push({x,y,p})
-if(!$('#skyNames').checked||!marked)continue
+if(p.planets||p===solarMark){size=Math.min(50,Math.max(2,f*.000005/d));g.globalAlpha=1;renderSource(p,x,y,size,color,B)}else disc(x,y,size,color);g.globalAlpha=1}
+if(marked&&(labelMode==='on')){g.beginPath();g.arc(x,y,10,0,T);g.strokeStyle=color+'bc';g.lineWidth=1;g.stroke()}
+hits.push({x,y,p,r:Math.max(14,size+2)})
+if(!(labelMode==='on'))continue
 let txt=p===solarMark?'Solar System':p.name,ww=g.measureText(txt).width/2+6
 if(!marked&&used.some(([a,b,r])=>Math.abs(x-a)<ww+r&&Math.abs(y-b)<35))continue
 let Y=y+(p===solarMark?37:-29)
 g.textAlign='center';g.font='12px Arial';g.fillStyle='#040616b0';g.fillRect(x-ww,Y-14,ww*2,20);g.fillStyle='#ebefff'
-labelHit(p,txt,x,Y);used.push([x,y,ww])}
+g.fillText(txt,x,Y);hits.push({p,x,y:Y-5,w:ww+3,h:13});used.push([x,y,ww])}
 state.textContent=$('#lockOrbit').checked?'ORBIT VIEW':'FREE FLIGHT'
 count.textContent=(H(...eye)/1000).toFixed(3)+' Mly from Galactic center'
 summary.innerHTML=flyFocus.name+'<br>Range '+(H(...vecAdd(eye,flyFocus.pos3,-1))/1000).toFixed(3)+' Mly<br>Field of view '+(field*180/PI).toPrecision(3)+'°<br>Illustrative galaxy model'
@@ -191,5 +190,18 @@ window.addEventListener('blur',()=>{flyDrag=null;flyKeys.clear()})
 }
 function insideDisk(x,y){
 let [a,b,d]=frameBasis(),f=focal(),ray=local(vecAdd(vecAdd(a,b,(x-skyX)/f),d,(skyY-y)/f))
-let pos=local(vecAdd(eye,diskTarget.pos3,-1)),t=-pos[2]/ray[2]
-return (t>0&&H(...vecAdd(pos,ray,t))<55)||(Math.abs(pos[2])<4&&-dot3(pos,ray)>0&&H(...vecAdd(pos,ray,-dot3(pos,ray)/dot3(ray,ray)))<7)}
+let pos=local(vecAdd(eye,diskTarget.pos3,-1))
+return intersectsGalaxy(pos,ray)
+}
+function intersectsGalaxy([x,y,z],[u,v,w]){
+ // Match the volume shader's outer radius and vertical extent, including edge-on views.
+ let lo=0,hi=Infinity
+ if(Math.abs(w)<1e-10){if(Math.abs(z)>6)return false}
+ else{
+ let a=(-6-z)/w,b=(6-z)/w
+ lo=Math.max(0,Math.min(a,b));hi=Math.max(a,b)
+ if(hi<lo)return false
+ }
+ let t=Math.max(lo,Math.min(hi,-(x*u+y*v)/(u*u+v*v||1)))
+ return Math.hypot(x+t*u,y+t*v)<=67
+}

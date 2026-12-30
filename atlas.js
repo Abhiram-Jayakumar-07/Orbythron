@@ -29,7 +29,7 @@ if(!$('#'+l.key).checked||(!compressed&&l.key==='oort'&&z>.002))continue
 g.fillStyle=l.col;g.globalAlpha=.48
 for(let p of compressed?l.log:l.pts){let [x,y,d]=project(...p);if(d*Math.min(1,z)<1500&&x>=0&&x<W&&y>=0&&y<L){g.fillRect(x,y,1.4,1.4);solarHits.push({x,y,r:4,region:l.name})}}
 g.globalAlpha=1
-if(names.checked){let a=l.key==='mainBelt'?2.55:l.key==='oort'?5.6:3.8,r=l.key==='oort'?85000:l.key==='mainBelt'?2.7:41
+if((labelMode==='on')){let a=l.key==='mainBelt'?2.55:l.key==='oort'?5.6:3.8,r=l.key==='oort'?85000:l.key==='mainBelt'?2.7:41
 let [x,y]=project(...scaled([14*r*cos(a-yaw),14*r*sin(a-yaw),0]))
 solarHits.push({x,y:y-5,w:65,region:l.name});l.hit=[x,y];g.textAlign='center';g.font='12px Arial';g.fillText(l.name+(l.key==='oort'?' · inferred':''),x,y)}
 }}
@@ -43,7 +43,7 @@ for(let i of [4,5])mode.options[i].disabled=on
 ;[grav,em,strong,weak].forEach((el,i)=>{let tmp=el.checked;el.checked=interactions[i];interactions[i]=tmp;el.disabled=on&&i>0})
 add.textContent=on?'＋ Body':'＋ Add matter'
 $('#forces').title=on?'Neutral, unresolved bodies interact through gravity only.':''
-if(!isWide())$('#guide').textContent=on?'Drag to orbit · Click a body · Scroll to zoom':'Drag to orbit · Shift + drag to pan · Scroll to zoom'
+if(!isWide())$('#guide').textContent=on?'Drag to orbit · Click a body · Scroll to zoom':'Drag to orbit · Middle-drag to pan · Scroll to zoom'
 compressed=true;restart()}
 $('#sandbox').onclick=()=>location.hash='sandbox'
 $('#universe').onclick=()=>location.hash='universe'
@@ -58,16 +58,17 @@ $('#outer').onclick=()=>scaleChange(false,1)
 $('#mini').onclick=()=>{info.classList.toggle('folded');$('#mini').textContent=info.classList.contains('folded')?'Expand':'Fold'}
 $('#browse').onclick=catalog
 $('#inspect').onclick=()=>{if(selected)inspect(selected.name,selected)}
-dlg.onclose=()=>dlg.classList.remove('wide')
+dlg.onclose=()=>{if(!dlg.open)dlg.classList.remove('wide')}
 }
 // Sample a unit sphere in world coordinates. Longitude, latitude and lighting
 // are evaluated per visible surface point instead of rotating a screen sprite.
-function globe(ctx,p,x,y,r,az,el){
-let n=Math.min(1536,Math.max(64,Math.ceil(r*2*Math.min(2,devicePixelRatio)*1.25))),ring=['Saturn','Zephyr'].includes(p.name)
+function globe(ctx,p,x,y,r,az,el,moving=false){
+let texture=surfaceKey(p),map=pixelsFor(texture),clouds=texture==='earth_daymap'?pixelsFor('earth_clouds'):null
+let n=Math.min(moving?(map?360:144):960,Math.max(16,Math.ceil(r*2*Math.min(2,devicePixelRatio)*1.25))),ring=['Saturn','Zephyr'].includes(p.name)
 let sun=items.find(t=>t.type==='Star')
-let illum=solar()&&p.pos&&p!==items[0]?items[0].pos.map((v,k)=>v-p.pos[k]):sun&&items.includes(p)&&sun!==p?[sun.x-p.x,sun.y-p.y,sun.Z-p.Z]:[-.48,.53,.70]
+let illum=!p.inspection&&solar()&&p.pos&&p!==items[0]?items[0].pos.map((v,k)=>v-p.pos[k]):sun&&items.includes(p)&&sun!==p?[sun.x-p.x,sun.y-p.y,sun.Z-p.Z]:[-.48,.53,.70]
 let norm=Math.hypot(...illum)||1;illum=illum.map(v=>v/norm)
-let key=[n,az.toFixed(3),el.toFixed(3),p.type,...illum.map(v=>v.toFixed(2))].join('/')
+let key=[texture,!!map,!!clouds,n,az.toFixed(3),el.toFixed(3),p.type,...illum.map(v=>v.toFixed(2))].join('/')
 if(key!==p.cache){
 let a=p.surface||=document.createElement('canvas')
 a.width=a.height=n
@@ -75,14 +76,36 @@ let b=a.getContext('2d'),im=b.createImageData(n,n),data=im.data
 let color=parseInt(p.color.slice(1),16),red=color>>16,green=color>>8&255,blue=color&255
 let ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el)
 let star=p.type==='Star',earth=['Earth–Moon','Terra','Earth'].includes(p.name),gas=ring||['Jupiter','Uranus','Neptune','Venus'].includes(p.name)
+// Ray / ellipsoid intersection in body coordinates for flattened and irregular worlds.
+let axes=({Phobos:[1,.82,.68],Deimos:[1,.81,.68],Haumea:[1,.76,.5],Vesta:[1,.96,.8],Bennu:[1,.98,.92],Jupiter:[1,1,.935],Saturn:[1,1,.902],Halley:[1,.55,.52],Psyche:[1,.84,.62],Dimorphos:[1,.9,.72],Ryugu:[1,.98,.86]})[p.name]||(p.type==='Asteroid'?[1,.78,.69]:null)
+let ax=axes?1/axes[0]**2:1,ay=axes?1/axes[1]**2:1,az2=axes?1/axes[2]**2:1
+let rx=ce*sa,ry=ce*ca,rz=se,Aq=ax*rx*rx+ay*ry*ry+az2*rz*rz
 for(let j=0;j<n;j++)for(let i=0;i<n;i++){
 let u=(2*i+1)/n-1,v=(2*j+1)/n-1,s=1-u*u-v*v
 if(s<0)continue
 let d=Math.sqrt(s),h=v*se+d*ce,X=u*ca+h*sa,Y=h*ca-u*sa,Z=d*se-v*ce
+if(axes){
+ let x=u*ca+v*se*sa,y=v*se*ca-u*sa,z=-v*ce
+ let Bq=x*rx*ax+y*ry*ay+z*rz*az2
+ s=Bq*Bq-Aq*(x*x*ax+y*y*ay+z*z*az2-1)
+ if(s<0)continue
+ d=(Math.sqrt(s)-Bq)/Aq
+ X=(x+d*rx)/axes[0];Y=(y+d*ry)/axes[1];Z=(z+d*rz)/axes[2]
+ d=Math.min(1,Math.sqrt(s/Aq))
+}
 let lon=Math.atan2(Y,X),lat=Math.asin(Math.max(-1,Math.min(1,Z)))
+let R=red,B=blue,Gc=green,t=1
+if(map){
+ let u=.5+lon/T,v=.5-lat/PI,k=mapIndex(map,u,v),rgb=map.data
+ R=rgb[k];Gc=rgb[k+1];B=rgb[k+2]
+ if(clouds){
+ let a=.76*clouds.data[mapIndex(clouds,u,v)]/255
+ R+=(248-R)*a;Gc+=(250-Gc)*a;B+=(255-B)*a
+ }
+}else{
 let f=0
 for(let freq=5;freq<100;freq*=2)f+=(Math.sin(freq*X+3*Math.sin(freq*Y))+Math.cos(freq*Z+freq*Y))*Math.sqrt(5/freq)*.29
-let R=red,B=blue,Gc=green,t=1+f*.32
+t=1+f*.32
 if(star){t=1.1+f*.44;Gc+=33*d;B+=45*d}
 else if(gas){
 let stripe=lat+.035*Math.sin(5*lon+lat*8)+.024*f
@@ -92,7 +115,13 @@ if(p.name==='Jupiter'&&((lon-.65)/.31)**2+((lat+.38)/.13)**2<1){R=202;Gc=92;B=55
 if(f>.12){R=88;Gc=143;B=80}
 if(Math.abs(Z)>.92||Math.sin(21*lat+5*f+lon*4)>.79){R=216;Gc=234;B=245}
 }else t+=.09*Math.sin(85*f)
-let shade=star?.65+.4*d:.095+1.03*Math.pow(Math.max(0,illum[0]*X+illum[1]*Y+illum[2]*Z),.65)
+}
+if(axes){
+ X/=axes[0];Y/=axes[1];Z/=axes[2]
+ let q=Math.sqrt(X*X+Y*Y+Z*Z);X/=q;Y/=q;Z/=q
+ u=X*ca-Y*sa;v=(X*sa+Y*ca)*se-Z*ce;d=(X*sa+Y*ca)*ce+Z*se
+}
+let shade=star?.66+.42*d:p.inspection?.25+.85*Math.pow(Math.max(0,-.42*u-.32*v+.85*d),.7):.18+.93*Math.pow(Math.max(0,illum[0]*X+illum[1]*Y+illum[2]*Z),.65)
 let idx=(j*n+i)*4,limb=25*(1-d)**3
 data[idx]=R*shade*t+limb;data[idx+1]=Gc*shade*t+limb;data[idx+2]=B*shade*t+limb;data[idx+3]=Math.min(255,255*s*n*.27)}
 b.putImageData(im,0,0);p.cache=key}
@@ -143,18 +172,40 @@ showWide('<b>Our Universe</b><p>'+records.length+' entries · selected objects a
 function list(){let q=$('#find').value.toLowerCase()
 $('#results').replaceChildren()
 for(let p of records)if([p.name,p.group,p.description,p.constellation].join(' ').toLowerCase().includes(q)){
-let b=document.createElement('button');b.innerHTML=p.name+'<br><small>'+p.group+'</small>';b.onclick=()=>{if(solar()){dlg.close();selected=scope==="solar"?items.find(q=>q.name===p.name):null;viewDetails(selected||p)}else inspect(p.name)};$('#results').append(b)}
+let b=document.createElement('button');b.innerHTML=p.name+'<br><small>'+p.group+'</small>';b.onclick=()=>{if(solar()){selected=scope==="solar"?items.find(q=>q.name===p.name):null;viewDetails(selected||p);inspect(p.name,selected||p)}else inspect(p.name)};$('#results').append(b)}
 if(!$('#results').childElementCount)$('#results').textContent='No matching catalog entries.'}
 $('#find').oninput=list;$('#finder').onclick=skyFinder;list()}
 function viewport(draw,click,initial=.2){
-let v=$('#view'),b=v.getContext('2d'),a=initial,e=.15,zoom=1,hold
+let v=$('#view'),b=v.getContext('2d'),a=initial,e=.15,zoom=1,hold,px=0,py=0,targetA=a,targetE=e,frame=0,lastTime=0
 function paint(){
 let w=v.clientWidth,h=v.clientHeight
 v.width=w*devicePixelRatio;v.height=h*devicePixelRatio;b.scale(devicePixelRatio,devicePixelRatio)
-b.fillStyle='#040714';b.fillRect(0,0,w,h);draw(b,w,h,a,e,zoom)}
-v.onpointerdown=t=>{hold=[t.clientX,t.clientY,a,e];v.setPointerCapture(t.pointerId)}
-v.onpointermove=t=>{if(!hold)return;a=hold[2]-(t.clientX-hold[0])*.009/zoom;e=Math.min(1.55,Math.max(-1.55,hold[3]+(t.clientY-hold[1])*.009/zoom));paint()}
-v.onpointerup=t=>{if(hold&&H(t.clientX-hold[0],t.clientY-hold[1])<5&&click)click(t.offsetX,t.offsetY);hold=null}
+b.fillStyle='#040714';b.fillRect(0,0,w,h);b.translate(px,py);draw(b,w,h,a,e,zoom,!!frame)}
+function tick(now){
+ if(!v.isConnected)return
+ let k=1-Math.exp(-Math.max(1,now-lastTime)/36);lastTime=now
+ a+=(targetA-a)*k;e+=(targetE-e)*k
+ if(H(targetA-a,targetE-e)<.001){a=targetA;e=targetE;frame=0}
+ else frame=requestAnimationFrame(tick)
+ paint()
+}
+function refreshMap(){if(v.isConnected&&!frame)paint()}
+window.addEventListener('mapready',refreshMap)
+new MutationObserver((_,obs)=>{if(!v.isConnected){window.removeEventListener('mapready',refreshMap);obs.disconnect()}}).observe($('article'),{childList:true})
+v.onauxclick=t=>t.preventDefault()
+v.onpointerdown=t=>{
+ if(t.button>1||hold)return
+ t.preventDefault();hold=[t.clientX,t.clientY,a,e,px,py,t.button,t.pointerId];v.setPointerCapture(t.pointerId)}
+v.onpointermove=t=>{
+ if(!hold||hold[7]!==t.pointerId)return
+ let u=t.clientX-hold[0],d=t.clientY-hold[1]
+ if(hold[6]){px=hold[4]+u;py=hold[5]+d;paint();return}
+ let scale=2.9/Math.max(240,Math.min(v.clientWidth,v.clientHeight))/zoom
+ targetA=hold[2]+(click?u:-u)*scale
+ targetE=Math.min(PI/2,Math.max(-PI/2,hold[3]+d*scale))
+ if(!frame){lastTime=performance.now()-8;frame=requestAnimationFrame(tick)}}
+v.onpointercancel=()=>hold=null
+v.onpointerup=t=>{if(hold&&!hold[6]&&H(t.clientX-hold[0],t.clientY-hold[1])<5&&click)click(t.offsetX-px,t.offsetY-py);hold=null}
 v.onwheel=t=>{t.preventDefault();zoom=Math.max(.65,Math.min(5,zoom*(t.deltaY>0?.85:1.16)));paint()}
 $('#closer').onclick=()=>{zoom=Math.min(5,zoom*1.25);paint()}
 $('#farther').onclick=()=>{zoom=Math.max(.65,zoom/1.25);paint()}
@@ -177,14 +228,50 @@ if(z>1.6||p.mag<7){b.font='12px Arial';b.fillText(p.name.split(' ')[0],x+7,y)}}
 $('#pointing').textContent='RA '+((a*180/PI%360+360)%360).toFixed(2)+'° · Dec '+(e*180/PI).toFixed(2)+'° · '+hits.length+' in view · orange galaxies, blue other objects'
 },(x,y)=>{let hit=hits.map(([p,u,v])=>[H(x-u,y-v),p]).sort((a,b)=>a[0]-b[0])[0];if(hit&&hit[0]<16)inspect(hit[1].name)},.45)}
 function inspect(name,body){
-let p=records.find(q=>q.name===name)||{name,group:'Sandbox',description:'Illustrative '+(body?.type||'object')+' in the current simulation.',kind:body?.type==='Star'?'star':'rock'}
-let source=p.url?'<a target="_blank" href="'+p.url+'">NASA reference ↗</a>':''
+let p=records.find(q=>q.name===name)||(body?.description?body:null)||{name,group:'Sandbox',description:'Illustrative '+(body?.type||'object')+' in the current simulation.',kind:body?.type==='Star'?'star':'rock'}
+let source=p.url?'<a target="_blank" href="'+p.url+'">Source ↗</a>':''
 if(p.constellation)source+=' · <a target="_blank" href="https://en.wikipedia.org/wiki/List_of_Messier_objects">Position table ↗</a> · <a target="_blank" href="https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M'+(mObjects.indexOf(p)+1)+'">SIMBAD ↗</a>'
 showWide('<b>'+name+'</b><p>'+p.description+'</p>'+(p.constellation?'<p>'+p.constellation+' · Approx. RA '+p.ra+'° · Dec '+p.dec+'° · Apparent magnitude '+p.mag+'</p>':'')+viewer+'<small id=caption></small><p>'+source+'</p>')
 $('#backList').onclick=catalog
 let planet=elements.find(row=>row[0]===name)
-let sphere=body||items.find(q=>q.name===name)||(planet?{name,color:planet[8],type:'Planet'}:null)||{name,color:p.kind==='star'?'#ffad42':'#a6a5aa',type:p.kind==='star'?'Star':'Moon'}
-$('#caption').textContent='Procedural illustration · no measured surface data'
-viewport((b,w,h,a,e,z)=>{if(p.kind!=='field')globe(b,sphere,w/2,h/2,Math.min(w,h)*.38*z,a,e)})
-if(p.kind==='field')$('#view').hidden=true
+let sphere=(body?.color?{...body,surface:null,cache:null}:body?.planets||body?.host?{name,type:body.host?"Planet":"Star",color:body.host?"#74b1e5":"#ffaf68"}:null)||items.find(q=>q.name===name)||(planet?{name,color:planet[8],type:'Planet'}:null)||{name,color:p.kind==='star'?'#ffad42':'#a6a5aa',type:p.kind==='star'?'Star':'Moon'}
+sphere={...sphere,inspection:true,cache:null,surface:null}
+let surface=surfaceKey(sphere)
+$('#caption').innerHTML=surface?mapCredit(surface):'Procedural illustration · no measured surface data'
+if(name==='Venus'){
+ let toggle=document.createElement('button')
+ toggle.textContent='Show radar surface'
+ toggle.onclick=()=>{sphere.layerMap=sphere.layerMap==='venus_surface'?'venus_atmosphere':'venus_surface';toggle.textContent=sphere.layerMap==='venus_surface'?'Show atmosphere':'Show radar surface';window.dispatchEvent(new Event('mapready'))}
+ $('#caption').before(toggle)
 }
+let field=p.kind==='field'||p.sourceZ||body?.region||body?.simulated
+if(field){
+ $('#caption').textContent='Illustrative 3D distribution · structure and orientation are simulated'
+ viewport(fieldView(name,p.group),null,.4)
+}else viewport((b,w,h,a,e,z,moving)=>globe(b,sphere,w/2,h/2,Math.min(w,h)*(name==='Saturn'?.24:.38)*z,a,e,moving))
+}
+function fieldView(name,group){
+ let rand=rng([...name].reduce((s,c)=>s*31+c.charCodeAt(0)|0,73))
+ let disk=/galaxy|milky way|nucleus|Sagittarius A/i.test(group+' '+name),belt=/belt/i.test(name),jet=/GRB|nucleus/.test(name+' '+group),cloud=/nebula|magellanic/i.test(name+' '+group)
+ let points=[]
+ for(let i=0;i<7200;i++){
+ let r=belt?.66+.31*rand():rand()**(disk?.85:.68),a=T*rand(),z=2*rand()-1
+ if(disk&&i%3)a=3.9*r+PI*(i%2)+.48*(rand()+rand()-1)
+ let h=disk||belt?r:r*Math.sqrt(1-z*z)
+ let x=h*cos(a),y=h*sin(a),l=disk||belt?z*(belt?.06:.045+.15*(1-r)**6):r*z
+ if(cloud){x+=.21*sin(6*l);y+=.25*cos(x*7)}
+ if(jet&&i%2){l=z;x*=.09;y*=.09}
+ points.push([x,y,l,rand()**6,cloud?sin(x*5+y*3)>0:disk?r>.42:i%3])
+ }
+ return (b,w,h,a,e,zoom)=>{
+ let R=Math.min(w,h)*.43*zoom,ca=cos(a),sa=sin(a),ce=cos(e),se=sin(e)
+ b.save();b.globalCompositeOperation='lighter'
+ for(let [x,y,z,p,blue] of points){
+ let t=x*sa+y*ca,d=t*ce+z*se,k=R/(1-.28*d),u=w/2+k*(x*ca-y*sa),v=h/2+k*(t*se-z*ce)
+ let size=(.8+p*1.7)*k/R*Math.sqrt(zoom)
+ b.fillStyle=blue?'#80bdff':cloud?'#fc619b':'#ffcf91'
+ b.globalAlpha=(.12+.68*p)*(.74+.24*d);b.fillRect(u,v,size,size)
+ if(cloud||p>.65){b.globalAlpha=cloud?.024:.055;b.beginPath();b.arc(u,v,cloud?k*.061:size*3,0,T);b.fill()}
+ }
+ b.restore()
+ }}
