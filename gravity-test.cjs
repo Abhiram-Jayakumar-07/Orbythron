@@ -5,7 +5,7 @@ eval(`
 let items=[],time=0,mode={selectedIndex:0},grav={checked:true},strong={},weak={},em={},expand={},C={G:1},hint={},solar=()=>false,scene={},scenario=()=>0,cosmo=()=>false
 let G=()=>16*C.G,light=()=>210,M=()=>mode.selectedIndex,H=Math.hypot,{sin,cos}=Math
 const spinTime=()=>time; const pause=()=>{throw Error('unexpected pause')}
-`+slice('const types=','Object.assign(types')+slice('function make','function insert')+slice('function nuclear','function resize')+`
+`+slice('const types=','const ids=')+slice('function make','function insert')+slice('function nuclear','function resize')+`
 function pair(r,v){items=[];make('Star',0,0);make('Planet',r,0,0,v)}
 function energy(){let [a,b]=items;return items.reduce((s,p)=>s+(p.u*p.u+p.v*p.v+p.w*p.w)/(2*p.m),0)-G()*a.m*b.m/H(a.x-b.x,a.y-b.y,a.Z-b.Z,2)}
 pair(100,40);kick(0);let original=items[1].ax;assert(original<0)

@@ -9,7 +9,7 @@ const flight=fs.readFileSync(__dirname+'/flight.js','utf8')
 eval(`
 let items=[],mode={},scene={},grav={},em={},weak={},strong={},vacuum={},expand={},hint={},cosmic={},play={},step={},removeBody={},target={},reset={},info={}
 let solar=()=>false,document={body:{classList:{toggle(){}}}},$=()=>({classList:{remove(){}}})
-let grab=null,innerWidth=1200,closeBody={onclick(){selected=null}},time,run,A,elapsed,yaw,pitch,motion,chosen,sample,selected,pending,dx,dy,z
+let grab=null,innerWidth=1200,clearSelection=()=>{selected=null},time,run,A,elapsed,yaw,pitch,motion,chosen,sample,selected,pending,dx,dy,z
 const {sin,cos}=Math,H=Math.hypot,PI=Math.PI,T=2*PI
 `+part('const types=','const ids=')+part('const M=','function format')+part('const spinControl=', 'const target=')+part('function restart','function resize')+part('function deleteSelected','const removeControl=')+part('function pause','minus.onclick')+part('function rotate(','function project')+part('function curvatureAt','function renderFrameGrid')+part('function smoothOrbit','function draw(now)')+part('function rotateFlight','function focal',flight)+`
 let near=(x,y,tol=1e-8)=>assert(Math.abs(x-y)<tol,x+' vs '+y)
@@ -26,7 +26,11 @@ for(let m=0;m<6;m++)for(let s=0;s<6;s++){
 }
 console.log('36 preset/model combinations')
 for(let type of [...Object.keys(types),'Hydrogen']){
- clear();insert(type,1,2,3,4);near(total('u'),total('m')*3);near(total('v'),total('m')*4)
+ clear();insert(type,1,2,3,4);if(types[type]?.[0]===0){
+  let ray=items[0];near(H(ray.u,ray.v,ray.w)/mass(ray),light())
+  grav.checked=true;make('Planet',50,0);integrate(.1)
+  near(H(ray.x-1,ray.y-2,ray.Z),light()*.1)
+ }else{near(total('u'),total('m')*3);near(total('v'),total('m')*4)}
  selected=items[0];deleteSelected();assert(!items.some(p=>p.partner))
 }
 clear();play.onclick();assert(!run);step.onclick();near(time,.1);assert(!run);reset.onclick();near(time,0)

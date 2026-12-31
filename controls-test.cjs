@@ -24,7 +24,7 @@ const send=async (x,y,endX,endY,button='left')=>{
 }
 const points=touch?[[75,240],[205,345]]:[[520,320],[740,450]]
 for(let [x,y] of points){
- await click('#add');await click('#choices button:text-is("Planet")')
+ await click('#add');await click('#choices button[data-type="Planet"]')
  await page[touch?'touchscreen':'mouse'][touch?'tap':'click'](x,y)
 }
 await page.waitForTimeout(150)

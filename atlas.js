@@ -65,7 +65,7 @@ dlg.onclose=()=>{if(!dlg.open)dlg.classList.remove('wide')}
 function globe(ctx,p,x,y,r,az,el,moving=false,phase=0,tilt=0){
 let texture=surfaceKey(p),map=pixelsFor(texture),clouds=texture==='earth_daymap'?pixelsFor('earth_clouds'):null
 let n=Math.min(moving?(map?360:144):960,Math.max(16,Math.ceil(r*2*Math.min(2,devicePixelRatio)*1.25))),ring=['Saturn','Zephyr'].includes(p.name)
-let sun=items.find(t=>t.type==='Star')
+let sun=items.find(t=>t.type==='Star')||items.find(t=>stellar(t.type)&&!t.compact)
 let illum=!p.inspection&&solar()&&p.pos&&p!==items[0]?items[0].pos.map((v,k)=>v-p.pos[k]):sun&&items.includes(p)&&sun!==p?[sun.x-p.x,sun.y-p.y,sun.Z-p.Z]:[-.48,.53,.70]
 let norm=Math.hypot(...illum)||1;illum=illum.map(v=>v/norm)
 let key=[phase.toFixed(5),tilt,texture,!!map,!!clouds,n,az.toFixed(3),el.toFixed(3),p.type,...illum.map(v=>v.toFixed(2))].join('/')
@@ -75,7 +75,7 @@ a.width=a.height=n
 let b=a.getContext('2d'),im=b.createImageData(n,n),data=im.data
 let color=parseInt(p.color.slice(1),16),red=color>>16,green=color>>8&255,blue=color&255
 let ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el)
-let star=p.type==='Star',earth=['Earth–Moon','Terra','Earth'].includes(p.name),gas=ring||['Jupiter','Uranus','Neptune','Venus'].includes(p.name)
+let star=stellar(p.type),earth=['Earth–Moon','Terra','Earth'].includes(p.name),gas=ring||['Jupiter','Uranus','Neptune','Venus'].includes(p.name)
 // Ray / ellipsoid intersection in body coordinates for flattened and irregular worlds.
 let axes=({Phobos:[1,.82,.68],Deimos:[1,.81,.68],Haumea:[1,.76,.5],Vesta:[1,.96,.8],Bennu:[1,.98,.92],Jupiter:[1,1,.935],Saturn:[1,1,.902],Halley:[1,.55,.52],Psyche:[1,.84,.62],Dimorphos:[1,.9,.72],Ryugu:[1,.98,.86]})[p.name]||(p.type==='Asteroid'?[1,.78,.69]:null)
 let ax=axes?1/axes[0]**2:1,ay=axes?1/axes[1]**2:1,az2=axes?1/axes[2]**2:1
