@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),PI=Math.PI,T=2*PI,H=Math.hypot
 let items=[],run=true,time=0,z=1,dx=0,dy=0,selected,pending,drag,W,L,X,Y,K,stars
-for(let [id,name,sym,color,on] of [['grav','Gravity','◎','#b09afa',1],['em','Electromagnetism','ϟ','#69ceff',1],['strong','Strong interaction','✣','#ffa067',1],['weak','Weak decay','∿','#6ce3bf',0],['trail','Motion trails','☄','#aab4d0',1],['names','Body labels','Aa','#aab4d0',1],['grid','3D spacetime grid','⊞','#aab4d0',0],['bend','Curvature overlay','∿','#d8acff',1]]){
+for(let [id,name,sym,color,on] of [['grav','Gravity','◎','#b09afa',1],['em','Electromagnetism','ϟ','#69ceff',1],['strong','Strong interaction','✣','#ffa067',1],['weak','Weak decay','∿','#6ce3bf',0],['axialRotation','Axial rotation','↻','#80ecc6',1],['trail','Motion trails','☄','#aab4d0',1],['names','Body labels','Aa','#aab4d0',1],['grid','3D spacetime grid','⊞','#aab4d0',0],['bend','Curvature overlay','∿','#d8acff',1]]){
 $(id=='weak'||['grav','em','strong'].includes(id)?'#forces':'#display').insertAdjacentHTML('beforeend','<div class=row><i style="color:'+color+'">'+sym+'</i>'+name+'<input aria-label="'+name+'" type=checkbox id='+id+(on?' checked':'')+'></div>')}
 const types={Star:[10000,0,51,'#ff9a30'],Planet:[1,0,15,'#419cff'],Moon:[.1,0,8,'#bab7b3'],Proton:[2,1,12,'#ff7466'],Neutron:[2,0,12,'#b4acff'],Electron:[.05,-1,6,'#65dfff'],Positron:[.05,1,6,'#ff91ce'],'Up quark':[.5,2/3,9,'#7bf9c1'],'Down quark':[.5,-1/3,9,'#ffbd66']}
 Object.assign(types,{'Dark matter':[280,0,19,'#9777ff'],Asteroid:[.015,0,6,'#c69a78']})
@@ -34,9 +34,21 @@ function spinPeriod(p){
  if(solar())return (rotationData[p.name]?.[0]??({Planet:24,Moon:96,Asteroid:8}[p.type]||0))/24
  return {Star:36,Planet:9,Moon:18,Asteroid:5}[p.type]||0
 }
+// Separate spin time from orbital time so resuming never skips ahead.
+const spinControl=$('#axialRotation')
+let frozenAt=null,skippedSpinTime=0
+function simulationTime(){return time+(solar()?carry:0)}
+function spinTime(){return (frozenAt??simulationTime())-skippedSpinTime}
+spinControl.onchange=()=>{
+ if(!spinControl.checked&&frozenAt===null)frozenAt=simulationTime()
+ else if(spinControl.checked&&frozenAt!==null){
+  skippedSpinTime+=simulationTime()-frozenAt
+  frozenAt=null
+ }
+}
 function spinPhase(p){
  const period=spinPeriod(p)
- return period?T*((time+(solar()?carry:0)-p.born)%period)/period:0
+ return period?T*((spinTime()-p.born)%period)/period:0
 }
 let autoOrbit=true
 function circularLaunch(type,x,y,z){
@@ -58,7 +70,7 @@ function circularLaunch(type,x,y,z){
  return result
 }
 function make(type,x,y,u=0,v=0,name=type,r,col){
-let [m,q,size,color]=types[type],p={born:time+(solar()?carry:0),Z:0,w:0,ax:0,ay:0,az:0,pn:0,type,x,y,u:u*m,v:v*m,m,q,name,r:r||size,color:col||color,path:[],age:0};items.push(p);return p}
+let [m,q,size,color]=types[type],p={born:spinTime(),Z:0,w:0,ax:0,ay:0,az:0,pn:0,type,x,y,u:u*m,v:v*m,m,q,name,r:r||size,color:col||color,path:[],age:0};items.push(p);return p}
 function insert(type,x,y,u,v){
 if(type=='Hydrogen'){let a=make('Proton',x,y,u,v-(M()==4&&em.checked?0:1.4)),b=make('Electron',x+85,y,u,v+(M()==4&&em.checked?0:56));a.partner=b;b.partner=a}
 else make(type,x,y,u,v)}
@@ -85,6 +97,7 @@ $('#outer').onclick=()=>fit.click()
 $('#snapshot').onclick=exportSolar
 $('#methods').onclick=()=>dialog('<b>Solar System · methods</b><p>Initial epoch JD 2451545.0 TDB. JPL Table 1 mean elements converted to approximate Keplerian states, then shifted to the nine-body barycenter in J2000 ecliptic orientation. The Earth marker includes the Moon. Other satellite systems are represented by their planetary centers of mass.</p><p>Default Newtonian pair gravity with DE440 GM values, velocity Verlet, fixed 10,800 s steps. Point masses. Lagrangian uses kick–drift, special relativity limits drift speed, and Einstein gravity adds a solar test-particle 1PN correction. No full GR or resolved moons. |ΔE/E₀| is relative energy drift, not position accuracy. The calculation is illustrative and unsuitable for navigation. Overrides to G and c scale the corresponding terms. Only gravity acts on neutral astronomical point masses. Nuclear, quantum and expansion models are outside this solver. Changes reset the energy reference.</p><p>Trails include faint initial reference ellipses. CSV vectors use the simulated barycenter. 1 au = 149,597,870.7 km.</p><a target="_blank" href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL elements ↗</a> · <a target="_blank" href="https://ssd.jpl.nasa.gov/astro_par.html">JPL parameters ↗</a>')
 function restart(){motion=null;
+skippedSpinTime=0;frozenAt=spinControl.checked?null:0
 chosen=null;$("#selection").hidden=true;
 document.body.classList.toggle('solar',solar());$('#solarPanel').hidden=!solar();$('#scenarios').hidden=solar();target.selectedIndex=0
 
@@ -362,7 +375,7 @@ if(M()==4)metrics+=em.checked&&items.some(bound)?'<br>1s · a₀ = '+format(bohr
 if(cosmo())metrics='a = '+format(A)+' · +'+format(elapsed)+' Gyr<br>H = '+format(expand.checked?67.4*R.h:0)+' km/s/Mpc<br>'+(expand.checked?(R.h===0?'Static':R.acc>0?'Accelerating ↗':'Decelerating ↘'):'Expansion frozen')+' · ΩΛ '+format(R.de/(R.h**2||1))
 if(solar()){target.selectedIndex=items.indexOf(selected)+1
 metrics='JD '+(2451545+time).toFixed(3)+' TDB<br>'+(compressed?'Compressed distances':'Linear distances')+' · 3 h step<br>'+(M()<2&&grav.checked&&G()&&baseline?'|ΔE/E₀| '+Math.abs(energy()/baseline-1).toExponential(3):'Non-reference dynamics')+(edited?' · edited':'')}
-if(p&&spinPeriod(p))metrics+='<br>Spin · '+format(Math.abs(spinPeriod(p))*(solar()?24:1))+(solar()?' h':' tu')+(spinPeriod(p)<0?' · retrograde':'')
+if(p&&spinPeriod(p))metrics+=!spinControl.checked?'<br>Axial rotation · off':'<br>Spin · '+format(Math.abs(spinPeriod(p))*(solar()?24:1))+(solar()?' h':' tu')+(spinPeriod(p)<0?' · retrograde':'')
 summary.innerHTML=metrics+gridText
 $('output').textContent=solar()?time.toFixed(3)+' d':time.toFixed(1)+' tu'
 info.hidden=!selected||solar()
