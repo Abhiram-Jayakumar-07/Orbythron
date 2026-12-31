@@ -428,6 +428,10 @@ body button:focus-visible{outline:2px solid #88f6de}
 body button:hover{border-color:#81dfea;color:#fff}
 body button.primary,body #add{background:linear-gradient(115deg,#614ed0,#4565c9);color:white}
 body #dismiss{position:fixed;z-index:4;left:0;top:0;justify-content:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font:24px system-ui;color:#fff;background:#263558f5;border:1px solid #a3e7ff;box-shadow:0 3px 16px #0009;touch-action:manipulation}
+body:not(.solar) #guide:after{content:none}
+@media(max-width:880px),(pointer:coarse){
+ body:not(.solar) #guide:after{content:'Drag body to move · Drag space to orbit · Pinch to zoom';font:11px Arial}
+}
 body #dismiss:hover{background:#6647a5}
 body #dismiss[hidden],body.solar #dismiss,body.wideSky #dismiss{display:none!important}
 @media(pointer:coarse){body #dismiss{width:46px;height:46px}}
@@ -476,7 +480,7 @@ function endGrab(cancel){
   info.classList.remove('folded');$('#mini').textContent='Fold'
   if(moved){p.path=[];if(p.partner&&bound(p.partner))p.partner.path=[]}
  }
- grab=null;drag=null;sync()
+ grab=null;drag=null;c.style.cursor='';sync()
 }
 
 function deleteSelected(){
@@ -486,7 +490,24 @@ function deleteSelected(){
  items.splice(index,1)
  closeBody.onclick()
 }
-removeBody.onclick=deleteSelected
+const removeControl=$('#removeBody')
+removeControl.onclick=deleteSelected
+// Some touch browsers omit click after a canvas gesture. Accept a tap
+// only if it ends inside the same control on the same selection.
+let removalTap=null
+removeControl.onpointerdown=e=>{
+ if(e.pointerType==='touch'&&e.isPrimary)
+  removalTap={id:e.pointerId,x:e.clientX,y:e.clientY,body:selected}
+}
+removeControl.onpointercancel=()=>{removalTap=null}
+removeControl.onpointerup=e=>{
+ const tap=removalTap
+ removalTap=null
+ if(!tap||tap.id!==e.pointerId||tap.body!==selected||
+    H(tap.x-e.clientX,tap.y-e.clientY)>10||
+    !removeControl.contains(document.elementFromPoint(e.clientX,e.clientY)))return
+ deleteSelected()
+}
 c.oncontextmenu=e=>{if(!solar())e.preventDefault()}
 function cameraCenter(){
  return [(W+(W>880&&!document.body.classList.contains('fold')?290:0))/2,L/2]
@@ -556,10 +577,15 @@ c.onpointerdown=e=>{
  e.preventDefault();pointer=e.pointerId;c.setPointerCapture(pointer);motion=null
  const cameraOnly=!solar()&&(e.button===2||e.button===1&&e.shiftKey)
  let pan=!cameraOnly&&(e.button===1||!solar()&&e.shiftKey)
- if(!solar())document.activeElement?.blur?.()
+ if(!solar()){
+  c.tabIndex=-1
+  c.focus({preventScroll:true})
+ }
  if(!cameraOnly&&!pan&&!solar()&&!isWide()&&!pending){
-  const hits=hitBody(e),p=hits.includes(selected)?selected:hits[0]
-  if(p){grab={p,hits,x:e.x,y:e.y,k:(1-p.d*Math.min(z,1)/1800)/K,start:[p.x,p.y,p.Z]};return}
+  const hits=hitBody(e)
+  // Preserve explicit overlap selections without stealing a nearby body.
+  const p=hits.includes(selected)&&H(selected.sx-e.x,selected.sy-e.y)<=selected.sr?selected:hits[0]
+  if(p){c.style.cursor='grabbing';grab={p,hits,x:e.x,y:e.y,k:(1-p.d*Math.min(z,1)/1800)/K,start:[p.x,p.y,p.Z]};return}
  }
  if(flightMode())startRotation(e)
  else if(isWide())dragSky=[e.x,e.y,cam.a,cam.e,panX,panY,pan]
@@ -568,6 +594,9 @@ c.onpointerdown=e=>{
  base:flightMode()?flyDrag:isWide()?dragSky:[e.x,e.y,yaw,pitch],px:isWide()?panX:dx,py:isWide()?panY:dy}
 }
 c.onpointermove=e=>{
+ if(pointer===null&&e.pointerType==='mouse'){
+  c.style.cursor=solar()?'':pending?'crosshair':hitBody(e).length?'grab':'default'
+ }
  if(pointer!==e.pointerId)return
  if(grab)return moveBody(e)
  let m=gesture,u=e.x-m.base[0],v=e.y-m.base[1]
