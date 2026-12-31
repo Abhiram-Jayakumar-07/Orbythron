@@ -9,7 +9,7 @@ function addSolar(){
 dialog('<b>Add an orbiting body</b><p>Initial circular orbit in the ecliptic, relative to the Sun. Existing planets perturb the trajectory.</p><form><select id=kind><option>Asteroid</option><option>Moon</option><option>Planet</option><option>Dark matter</option></select><div class=row>Radius · au<input type=number id=radius min=".2" max="50" value="2.6" step="any" required></div><div class=row>Mass · kg<input id=massKg type=number min="1" max="1e27" step=any value="1e15" required></div><button class=primary>Insert body</button></form>')
 dlg.querySelector('form').onsubmit=e=>{e.preventDefault()
 let a=+$('#radius').value*AUkm,s=items[0],t=$('#kind').value,p=make(t,0,0,0,0,t+' '+items.length,6)
-p.mu=6.6743e-20*+$('#massKg').value;p.pos=s.pos.slice();p.pos[0]+=a;p.vel=s.vel.slice();p.vel[1]+=Math.sqrt(s.mu*ratio('G')/a)
+p.mu=6.6743e-20*+$('#massKg').value;p.pos=s.pos.slice();p.pos[0]+=a;p.vel=s.vel.slice();p.vel[1]+=grav.checked?Math.sqrt((s.mu+p.mu)*ratio('G')/a):0
 if(items.slice(0,-1).some(b=>Math.hypot(...b.pos.map((x,k)=>x-p.pos[k]))<1e4)){items.pop();alert('Too close to another body. Choose a different radius.');return}
 target.add(new Option(p.name));selected=p;updateSolar();mapSolar();dlg.close()}}
 function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
@@ -62,13 +62,13 @@ dlg.onclose=()=>{if(!dlg.open)dlg.classList.remove('wide')}
 }
 // Sample a unit sphere in world coordinates. Longitude, latitude and lighting
 // are evaluated per visible surface point instead of rotating a screen sprite.
-function globe(ctx,p,x,y,r,az,el,moving=false){
+function globe(ctx,p,x,y,r,az,el,moving=false,phase=0,tilt=0){
 let texture=surfaceKey(p),map=pixelsFor(texture),clouds=texture==='earth_daymap'?pixelsFor('earth_clouds'):null
 let n=Math.min(moving?(map?360:144):960,Math.max(16,Math.ceil(r*2*Math.min(2,devicePixelRatio)*1.25))),ring=['Saturn','Zephyr'].includes(p.name)
 let sun=items.find(t=>t.type==='Star')
 let illum=!p.inspection&&solar()&&p.pos&&p!==items[0]?items[0].pos.map((v,k)=>v-p.pos[k]):sun&&items.includes(p)&&sun!==p?[sun.x-p.x,sun.y-p.y,sun.Z-p.Z]:[-.48,.53,.70]
 let norm=Math.hypot(...illum)||1;illum=illum.map(v=>v/norm)
-let key=[texture,!!map,!!clouds,n,az.toFixed(3),el.toFixed(3),p.type,...illum.map(v=>v.toFixed(2))].join('/')
+let key=[phase.toFixed(5),tilt,texture,!!map,!!clouds,n,az.toFixed(3),el.toFixed(3),p.type,...illum.map(v=>v.toFixed(2))].join('/')
 if(key!==p.cache){
 let a=p.surface||=document.createElement('canvas')
 a.width=a.height=n
@@ -79,13 +79,21 @@ let star=p.type==='Star',earth=['Earth–Moon','Terra','Earth'].includes(p.name)
 // Ray / ellipsoid intersection in body coordinates for flattened and irregular worlds.
 let axes=({Phobos:[1,.82,.68],Deimos:[1,.81,.68],Haumea:[1,.76,.5],Vesta:[1,.96,.8],Bennu:[1,.98,.92],Jupiter:[1,1,.935],Saturn:[1,1,.902],Halley:[1,.55,.52],Psyche:[1,.84,.62],Dimorphos:[1,.9,.72],Ryugu:[1,.98,.86]})[p.name]||(p.type==='Asteroid'?[1,.78,.69]:null)
 let ax=axes?1/axes[0]**2:1,ay=axes?1/axes[1]**2:1,az2=axes?1/axes[2]**2:1
-let rx=ce*sa,ry=ce*ca,rz=se,Aq=ax*rx*rx+ay*ry*ry+az2*rz*rz
+// Transform camera and light into the same co-rotating frame.
+const ct=Math.cos(tilt),st=Math.sin(tilt),cp=Math.cos(phase),sp=Math.sin(phase)
+function local(x,y,z){
+ const h=ct*y+st*z
+ return [cp*x+sp*h,cp*h-sp*x,ct*z-st*y]
+}
+illum=local(...illum)
+const [ux,uy,uz]=local(ca,-sa,0),[vx,vy,vz]=local(se*sa,se*ca,-ce)
+const [rx,ry,rz]=local(ce*sa,ce*ca,se),Aq=ax*rx*rx+ay*ry*ry+az2*rz*rz
 for(let j=0;j<n;j++)for(let i=0;i<n;i++){
 let u=(2*i+1)/n-1,v=(2*j+1)/n-1,s=1-u*u-v*v
 if(s<0)continue
-let d=Math.sqrt(s),h=v*se+d*ce,X=u*ca+h*sa,Y=h*ca-u*sa,Z=d*se-v*ce
+let d=Math.sqrt(s),x=u*ux+v*vx,y=u*uy+v*vy,z=u*uz+v*vz,X=x+d*rx,Y=y+d*ry,Z=z+d*rz
 if(axes){
- let x=u*ca+v*se*sa,y=v*se*ca-u*sa,z=-v*ce
+
  let Bq=x*rx*ax+y*ry*ay+z*rz*az2
  s=Bq*Bq-Aq*(x*x*ax+y*y*ay+z*z*az2-1)
  if(s<0)continue
@@ -119,7 +127,7 @@ if(Math.abs(Z)>.92||Math.sin(21*lat+5*f+lon*4)>.79){R=216;Gc=234;B=245}
 if(axes){
  X/=axes[0];Y/=axes[1];Z/=axes[2]
  let q=Math.sqrt(X*X+Y*Y+Z*Z);X/=q;Y/=q;Z/=q
- u=X*ca-Y*sa;v=(X*sa+Y*ca)*se-Z*ce;d=(X*sa+Y*ca)*ce+Z*se
+ u=X*ux+Y*uy+Z*uz;v=X*vx+Y*vy+Z*vz;d=X*rx+Y*ry+Z*rz
 }
 let shade=star?.66+.42*d:p.inspection?.25+.85*Math.pow(Math.max(0,-.42*u-.32*v+.85*d),.7):.18+.93*Math.pow(Math.max(0,illum[0]*X+illum[1]*Y+illum[2]*Z),.65)
 let idx=(j*n+i)*4,limb=25*(1-d)**3
@@ -286,3 +294,4 @@ function fieldView(name,group){
  }
  b.restore()
  }}
+
