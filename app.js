@@ -24,8 +24,41 @@ dialog('<b>Natural constants</b><p>SI reference values · H₀ in km/s/Mpc</p><f
 let fields=[...dlg.querySelectorAll('input')]
 $('#restore').onclick=()=>fields.forEach((f,i)=>f.value=Object.values(defaults)[i])
 dlg.querySelector('form').onsubmit=e=>{e.preventDefault();Object.keys(C).forEach((k,i)=>C[k]=+fields[i].value);if(solar())updateSolar();dlg.close()}}
+// Signed sidereal hours and effective tilt (retrograde sign already in period).
+// Fixed poles with a common node and arbitrary zero meridian, no tidal torques.
+const rotationData={Sun:[609.1,7.25],Mercury:[1407.6,.034],Venus:[-5832.5,2.64],
+ 'Earth–Moon':[23.93447,23.44],Mars:[24.623,25.19],Jupiter:[9.925,3.13],
+ Saturn:[10.7,26.73],Uranus:[-17.24,82.23],Neptune:[16.11,28.32]}
+function spinPeriod(p){
+ if(p.tracer)return 0
+ if(solar())return (rotationData[p.name]?.[0]??({Planet:24,Moon:96,Asteroid:8}[p.type]||0))/24
+ return {Star:36,Planet:9,Moon:18,Asteroid:5}[p.type]||0
+}
+function spinPhase(p){
+ const period=spinPeriod(p)
+ return period?T*((time+(solar()?carry:0)-p.born)%period)/period:0
+}
+let autoOrbit=true
+function circularLaunch(type,x,y,z){
+ if(!grav.checked||G()<=0||cosmo()||!['Star','Planet','Moon','Asteroid'].includes(type))return
+ let best=0,result
+ for(const host of items){
+  if(!spinPeriod(host))continue
+  const a=x-host.x,b=y-host.y,c=z-host.Z,r=H(a,b,c)
+  if(!r)continue
+  const soft=type==='Star'||host.type==='Star'?4:100
+  const factor=G()/(r*r+soft)**1.5
+  const pull=host.m*r*factor
+  if(pull<=best)continue
+  best=pull
+  const speed=r*Math.sqrt((host.m+types[type][0])*factor)
+  const h=H(a,b),m=mass(host)
+  result=[host.u/m+(h?-b/h:1)*speed,host.v/m+(h?a/h:0)*speed,host.w/m]
+ }
+ return result
+}
 function make(type,x,y,u=0,v=0,name=type,r,col){
-let [m,q,size,color]=types[type],p={Z:0,w:0,ax:0,ay:0,az:0,pn:0,type,x,y,u:u*m,v:v*m,m,q,name,r:r||size,color:col||color,path:[],age:0};items.push(p);return p}
+let [m,q,size,color]=types[type],p={born:time+(solar()?carry:0),Z:0,w:0,ax:0,ay:0,az:0,pn:0,type,x,y,u:u*m,v:v*m,m,q,name,r:r||size,color:col||color,path:[],age:0};items.push(p);return p}
 function insert(type,x,y,u,v){
 if(type=='Hydrogen'){let a=make('Proton',x,y,u,v-(M()==4&&em.checked?0:1.4)),b=make('Electron',x+85,y,u,v+(M()==4&&em.checked?0:56));a.partner=b;b.partner=a}
 else make(type,x,y,u,v)}
@@ -192,7 +225,7 @@ let [x,y,d,f]=project(p.x,p.y,p.Z);if(d*Math.min(z,1)>1740||bound(p))return;let 
 if(p.type=='Star'){glow(x,y,r*4.4,'#ff591588');glow(x,y,r*2,'#ff971adc')}
 else glow(x,y,r*1.8,p.color+'44')
 if(p.decay){p.img=null;p.decay=false}
-globe(g,p,x,y,r,yaw,pitch,!!motion)
+globe(g,p,x,y,r,yaw,pitch,!!motion,spinPhase(p),solar()?(rotationData[p.name]?.[1]||0)*PI/180:0)
 if(selected==p){g.beginPath();g.arc(x,y,r+6,0,T);g.strokeStyle='#ccc4ff';g.lineWidth=1;g.stroke()}
 if((labelMode==='on')&&(!solar()||compressed||z>=5||p===selected||p===items[0]||items.indexOf(p)>=5)&&(!p.tracer||p==selected)){g.fillStyle='#d0d6ec';g.font='12px Arial';g.textAlign='center';g.fillText(p.name,x,y+r+20);if(solar())solarHits.push({p,x,y:y+r+16,w:g.measureText(p.name).width/2+4})}}
 let last=0,sample=0
@@ -329,6 +362,7 @@ if(M()==4)metrics+=em.checked&&items.some(bound)?'<br>1s · a₀ = '+format(bohr
 if(cosmo())metrics='a = '+format(A)+' · +'+format(elapsed)+' Gyr<br>H = '+format(expand.checked?67.4*R.h:0)+' km/s/Mpc<br>'+(expand.checked?(R.h===0?'Static':R.acc>0?'Accelerating ↗':'Decelerating ↘'):'Expansion frozen')+' · ΩΛ '+format(R.de/(R.h**2||1))
 if(solar()){target.selectedIndex=items.indexOf(selected)+1
 metrics='JD '+(2451545+time).toFixed(3)+' TDB<br>'+(compressed?'Compressed distances':'Linear distances')+' · 3 h step<br>'+(M()<2&&grav.checked&&G()&&baseline?'|ΔE/E₀| '+Math.abs(energy()/baseline-1).toExponential(3):'Non-reference dynamics')+(edited?' · edited':'')}
+if(p&&spinPeriod(p))metrics+='<br>Spin · '+format(Math.abs(spinPeriod(p))*(solar()?24:1))+(solar()?' h':' tu')+(spinPeriod(p)<0?' · retrograde':'')
 summary.innerHTML=metrics+gridText
 $('output').textContent=solar()?time.toFixed(3)+' d':time.toFixed(1)+' tu'
 info.hidden=!selected||solar()
@@ -361,9 +395,9 @@ c.onwheel=e=>{if(isWide()){zoomAtlas(e.deltaY>0?.8:1.25,e.x,e.y);return}e.deltaY
 $('#close').onclick=()=>dlg.close()
 add.onclick=()=>{
 if(solar())return addSolar()
-dialog('<b>Add matter</b><p>Tap or click to place or drag to launch in the camera plane.</p><div class=row>Depth (lu)<input type=number id=dep value=0 min=-1200 max=1200></div><div class=row>Depth speed<input type=number id=vel value=0></div><div id=choices></div>')
+dialog('<b>Add matter</b><p>Drag to launch manually. With gravity, click to start a circular orbit around the strongest nearby body. Perturbations can change it.</p><label class=row>Auto-orbit on click<input id=autoOrbitBox type=checkbox '+(autoOrbit?'checked':'')+'></label><div class=row>Depth (lu)<input type=number id=dep value=0 min=-1200 max=1200></div><div class=row>Depth speed<input type=number id=vel value=0></div><div id=choices></div>')
 for(let t of ['Hydrogen',...Object.keys(types)]){
-let btn=document.createElement('button');btn.innerHTML='<span style="color:'+(types[t]?.[3]||'#fff')+'">●</span>'+t;btn.onclick=()=>{if(!$('#dep').reportValidity()||!$('#vel').reportValidity())return;depth=Math.min(1200,Math.max(-1200,+$('#dep').value));launch=+$('#vel').value;pending=t;hint.hidden=false;hint.textContent=t+' · Click to place or drag to launch · Click here to cancel';dlg.close();$('aside').classList.remove('open')};$('#choices').append(btn)}}
+let btn=document.createElement('button');btn.innerHTML='<span style="color:'+(types[t]?.[3]||'#fff')+'">●</span>'+t;btn.onclick=()=>{if(!$('#dep').reportValidity()||!$('#vel').reportValidity())return;depth=Math.min(1200,Math.max(-1200,+$('#dep').value));autoOrbit=$("#autoOrbitBox").checked;launch=+$('#vel').value;pending=t;hint.hidden=false;hint.textContent=t+' · Click to place or drag to launch · Click here to cancel';dlg.close();$('aside').classList.remove('open')};$('#choices').append(btn)}}
 hint.onclick=()=>{pending=null;hint.hidden=true}
 help.onclick=()=>solar()?$("#methods").click():dialog('<b>Orbythron · Model guide</b><p>Drag to orbit, Middle-drag to pan, scroll to zoom. Click a body to inspect it. The crosshair resets the camera. Length (lu), mass and time (tu) use illustrative scales. |g| measures local gravitational acceleration. Trails record simulated motion only. Initial circular speeds use the current G. A live gravity change preserves existing momentum. Gravity uses Plummer softening (2 lu for stellar pairs, 10 lu otherwise) and a smaller step during close encounters. In 1PN mode the test-body correction is omitted for star–star pairs, compactness above 0.1 or relative speed above 0.5 c.</p><p>Under Display, toggle the 3D grid. Grid colors follow X (red), Y (green), Z (blue). Spacing adapts to zoom. Each frame shows a spatial slice at the current time.</p><p>Einstein gravity enables an exaggerated radial warp around stars. This visual convention does not alter trajectories or solve the metric. The readout uses the isolated Schwarzschild exterior estimate 𝒦 = 48(GM/c²)²/r⁶ for the nearest star, treating simulation distance as areal radius. It omits other fields and stellar interiors. Units are inverse fourth powers of sandbox length. Special relativity alone has flat spacetime.</p><p>Choose Relativistic orbit for a close stellar pass. Reset between comparisons. Newtonian leapfrog and discrete Lagrangian kick–drift approximate the same classical laws. Special relativity changes the momentum–velocity relation. Einstein gravity uses a first post-Newtonian test-body correction near stars, valid only at low compactness and low v/c. No full spacetime evolution.</p><p>Quantum mode uses the analytic hydrogen ground state, sampling |ψ|² ∝ exp(−2r/a₀). Add Hydrogen or use Atomic laboratory. The cloud follows its proton. Other bodies stay classical. No many-body quantum dynamics.</p><p>ΛCDM uses a flat Friedmann background, starting today at a = 1. Matter 0.315, radiation 0.00009 and vacuum 0.68491. Expansion stretches positions and redshifts peculiar momentum. Arrows show expansion, purple for acceleration and cyan for deceleration. Dark energy changes the vacuum term. Local gravity is a separate scaled approximation. Tracers do not change background density. </p><p>Strong forces use springs and a short-range potential. Weak decay is a timed neutron conversion without an antineutrino. No collisions, chemistry or quantitative predictions. Extreme constants can exceed model validity.</p>')
 let pointer=null,gesture
@@ -398,6 +432,10 @@ c.onpointerup=e=>{
  if(flightMode()){flyDrag=null;pickSky(gesture.base[0],gesture.base[1]);return}if(isWide())return wideClick(e);if(!drag)return
 let [x,y]=drag;drag=null;if(H(e.x-x,e.y-y)<5){info.classList.remove('folded');$('#mini').textContent='Fold'}
 if(pending){let k=(1-depth*Math.min(1,z)/1800)/K,[a,b,d]=invert((x-X)*k,(y-Y)*k,depth),[u,v,w]=invert((e.x-x)*k,(e.y-y)*k,launch),n=items.length
+if(autoOrbit&&!launch&&H(e.x-x,e.y-y)<5){
+ const velocity=circularLaunch(pending,a,b,d)
+ if(velocity)[u,v,w]=velocity
+}
 if(!launchMatter(pending,a,b,d,u,v,w)){
  hint.textContent='Launch speed must be below c. Shorten the drag or click here to cancel.';return
 }
