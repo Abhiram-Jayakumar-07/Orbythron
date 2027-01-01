@@ -16,19 +16,152 @@ Object.assign(types,{
  'Top quark':[5,2/3,12,'#8bf2dc'],'Bottom quark':[2,-1/3,10,'#fc8caf'],
  'Higgs boson':[4,0,12,'#ffe38a'],Photon:[0,0,6,'#fff39d'],Gluon:[0,0,6,'#afef76'],
  'W+ boson':[3,1,10,'#ffa49d'],'W− boson':[3,-1,10,'#8ccaff'],'Z boson':[3.3,0,10,'#bbadff'],
- Graviton:[0,0,6,'#d6adff']
+ Graviton:[0,0,6,'#d6adff'],Structure:[10000,0,70,'#a2b6ff']
 })
-// Menu groups describe navigation. Subtypes distinguish planets, companions and active nuclei.
-const matterGroups=[
- ['Planets',['Planet','Moon','Asteroid']],
- ['Stars',['Star','Red giant','Brown dwarf']],
- ['Condensed matter objects',['Black hole','Quasar','Neutron star','White dwarf']],
- ['Leptons',['Electron','Positron','Muon','Tau','Electron neutrino','Muon neutrino','Tau neutrino']],
- ['Quarks',['Up quark','Down quark','Charm quark','Strange quark','Top quark','Bottom quark']],
- ['Bosons',['Higgs boson','Photon','Gluon','W+ boson','W− boson','Z boson']],
- ['Graviton',['Graviton']],
- ['Other matter',['Hydrogen','Proton','Neutron','Dark matter']]
+// Column order follows the three fermion generations, gauge bosons and Higgs.
+const particleRows=[
+ ['Up quark','Charm quark','Top quark','Gluon','Higgs boson'],
+ ['Down quark','Strange quark','Bottom quark','Photon'],
+ ['Electron','Muon','Tau','Z boson'],
+ ['Electron neutrino','Muon neutrino','Tau neutrino','W±']
 ]
+// Sandbox mass, elementary charge, marker radius, color and rotation period.
+// The map names below select representative surfaces from the existing atlas.
+const planetPresets={
+ 'Rocky planet':[.7,0,13,'#cc815e',10,'Rock and metal','mars'],
+ 'Super-Earth':[5,0,22,'#77b497',12,'Higher mass than Earth'],
+ 'Ocean planet':[2,0,19,'#197cd9',7,'Water-rich world'],
+ 'Lava planet':[1.4,0,16,'#ff5524',14,'Molten surface'],
+ 'Gas giant':[280,0,39,'#ecbc91',4,'Hydrogen and helium','jupiter'],
+ 'Ice giant':[16,0,29,'#6aaafa',6,'Volatile-rich interior','neptune']
+}
+const starPresets={
+ 'Red dwarf':[1800,0,24,'#ff6745',57,'Cool main-sequence star'],
+ 'Orange dwarf':[7500,0,40,'#ffaf60',43,'K-type main sequence'],
+ 'Yellow dwarf':[10000,0,51,'#ffe9a9',36,'G-type main sequence'],
+ 'Blue giant':[120000,0,70,'#81adff',11,'Hot, luminous star'],
+ 'Red supergiant':[160000,0,98,'#ff6336',150,'Cool, extended atmosphere'],
+ 'Blue supergiant':[240000,0,84,'#a6caff',20,'Hot, massive star']
+}
+// Approximate relative rest masses on the sandbox nucleon scale (proton = 2).
+// Hadrons are single bodies. The sandbox does not resolve their internal dynamics.
+const mesons={
+ 'Positive pion':['π⁺',1,.298,'u d̄','pi+'],
+ 'Neutral pion':['π⁰',0,.288,'uū and dd̄ mixture','pi0'],
+ 'Negative pion':['π⁻',-1,.298,'d ū','pi-'],
+ 'Positive kaon':['K⁺',1,1.052,'u s̄','k+'],
+ 'Neutral kaon':['K⁰',0,1.061,'d s̄','k0'],
+ 'Negative kaon':['K⁻',-1,1.052,'s ū','k-'],
+ 'Neutral antikaon':['K̄⁰',0,1.061,'s d̄','anti-k0'],
+ 'Eta meson':['η',0,1.168,'Light quark mixture','eta'],
+ 'J/ψ meson':['J/ψ',0,6.601,'c c̄','j/psi charmonium']
+}
+const baryons={
+ Proton:['p⁺',1,2,'uud'],Neutron:['n',0,2,'udd'],
+ 'Lambda baryon':['Λ⁰',0,2.378,'uds'],
+ 'Positive sigma':['Σ⁺',1,2.535,'uus'],
+ 'Neutral sigma':['Σ⁰',0,2.542,'uds'],
+ 'Negative sigma':['Σ⁻',-1,2.552,'dds'],
+ 'Neutral xi':['Ξ⁰',0,2.803,'uss'],
+ 'Negative xi':['Ξ⁻',-1,2.817,'dss'],
+ 'Omega minus':['Ω⁻',-1,3.565,'sss']
+}
+function registerPresets(){
+ for(const [type,config] of Object.entries({...planetPresets,...starPresets})){
+  types[type]=config.slice(0,4)
+  matterNotes[type]=config[5]
+  if(Object.hasOwn(starPresets,type))stellarPeriods[type]=config[4]
+ }
+ for(const [type,[symbol,charge,mass,content]] of Object.entries({...mesons,...baryons})){
+  const meson=Object.hasOwn(mesons,type)
+  const tone=charge>0?'#ff9a82':charge<0?'#78cfff':meson?'#7ce3ce':'#c6acf8'
+  types[type]??=[mass,charge,meson?9:12,tone]
+  matterSymbols[type]=symbol
+  matterNotes[type]=(meson?'Meson':'Baryon')+' · '+content
+ }
+}
+const matterGroups=[
+ ['From catalog','M4 4h6a3 3 0 0 1 2 3v14a4 4 0 0 0-3-2H3V4z M20 4h-6a3 3 0 0 0-2 3v14a4 4 0 0 1 3-2h6V4z'],
+ ['Planets','M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M4 12C-9 24 30 7 20 8',['Planet',...Object.keys(planetPresets),'Moon','Asteroid']],
+ ['Stars','M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',['Star',...Object.keys(starPresets),'Red giant','Brown dwarf']],
+ ['Condensed matter objects','M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M4 15C-4 11 18 7 21 10S6 18 4 15M4 10a9 9 0 0 1 14-5M20 14a9 9 0 0 1-14 5',['Black hole','Quasar','Neutron star','White dwarf']],
+ ['Standard Model Particles','M21 12a9 3.6 0 1 1-18 0 9 3.6 0 1 1 18 0 M12 3a3.6 9 0 1 1 0 18 3.6 9 0 1 1 0-18M12 11v2',particleRows.flat().flatMap(t=>t==='W±'?['W+ boson','W− boson']:t)],
+ ['Composite Particles','M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0M22 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0',[...Object.keys(mesons),...Object.keys(baryons)]],
+ ['Other Particles','M2 12h4l3-8 5 16 4-8h4',['Positron','Graviton']],
+ ['Other matter','M12 8 5 12v7l7 3 7-3v-7zM5 12l7 3 7-3m-7 3v7M3 6h6M6 3v6M16 4h5',['Hydrogen','Dark matter']]
+]
+// Catalog objects keep their identifiers and artwork. Use sandbox units for dynamics.
+function catalogPreset(record){
+ const {name,compact,group,kind}=record
+ let type={hole:'Black hole',pulsar:'Neutron star',magnetar:'Neutron star',quasar:'Quasar'}[compact]
+ let section='Compact objects',color=engineColors[compact],size
+ if(!type){
+  section=group
+  if(kind==='star'){
+   type=name==='Betelgeuse'?'Red giant':'Star'
+   if(name!=='Sun')section='Stars'
+  }else if(group==='Solar System'){
+   const row=elements.find(e=>e[0]===name)
+   type='Planet';color=row[8];size=6+row[9]*1.5
+  }else if(group==='Moons')type='Moon'
+  else if(group==='Small worlds')type=['Ceres','Pluto','Haumea','Makemake','Eris'].includes(name)?'Planet':'Asteroid'
+  else if(group==='Exoplanet'){type='Planet';section='Exoplanets'}
+  else{type='Structure';section=group==='Solar regions'?group:'Deep sky'}
+ }
+ return {type,name,section,record,color:color||types[type][3],size}
+}
+function applyCatalog(p,choice){
+ const {name,record,size,color}=choice
+ p.name=name;p.color=color;p.r=size||p.r;p.description=record.description
+ if(record.compact)p.compact=record.compact
+ if(p.type==='Structure')p.field=fieldView(name,record.group)
+}
+// Reuse the atlas projection, caching the star field between camera changes.
+function drawStructure(p,x,y,r){
+ const size=Math.max(32,Math.min(560,Math.round(r*2.5)))
+ const key=[size,yaw.toFixed(2),pitch.toFixed(2)].join('/')
+ if(key!==p.fieldKey){
+  const surface=p.fieldCanvas||=document.createElement('canvas')
+  surface.width=surface.height=size
+  p.field(surface.getContext('2d'),size,size,yaw,pitch,1)
+  p.fieldKey=key
+ }
+ g.drawImage(p.fieldCanvas,x-r*1.25,y-r*1.25,2.5*r,2.5*r)
+}
+function particleChart(choose){
+ const chart=document.createElement('div')
+ chart.className='particleChart'
+ chart.innerHTML=['I','II','III','Gauge','Scalar'].map(n=>'<span>'+n+'</span>').join('')
+ particleRows.forEach((row,i)=>row.forEach((type,j)=>{
+  const pair=type==='W±',family=j===4?'scalar':j===3?'gauge':i<2?'quarks':'leptons'
+  const tile=document.createElement(pair?'div':'button')
+  tile.className='particle '+family
+  tile.style.gridArea=`${i+2} / ${j+1}`
+  const charge=pair?'±1':({[2/3]:'+⅔',[-1/3]:'−⅓','-1':'−1',0:'0'})[types[type][1]]
+  const spin=j===4?'0':j===3?'1':'½'
+  const symbol=pair?'W<sup>±</sup>':i===3?'ν<sub>'+['e','μ','τ'][j]+'</sub>':matterSymbols[type]
+  const name=pair?'W boson':type.includes('boson')?type:type.replace(' quark','').toLowerCase()
+  tile.innerHTML=`<span class="quantum"><span>${charge}</span><span>${spin}</span></span><strong>${symbol}</strong><span class="particleName">${name}</span>`
+  tile.title=(pair?'W boson':type)+' · Charge '+charge+' e · Spin '+spin
+  if(pair){
+   tile.setAttribute('role','group');tile.setAttribute('aria-label','W boson')
+   const signs=document.createElement('div')
+   signs.className='wPair'
+   for(const t of ['W+ boson','W− boson']){
+    const button=document.createElement('button')
+    button.dataset.type=t;button.setAttribute('aria-label',t)
+    button.textContent=matterSymbols[t];button.onclick=()=>choose({type:t})
+    signs.append(button)
+   }
+   tile.append(signs)
+  }else{
+   tile.dataset.type=type;tile.setAttribute('aria-label',type);tile.setAttribute('aria-description','Charge '+charge+' e, spin '+spin)
+   tile.onclick=()=>choose({type})
+  }
+  chart.append(tile)
+ }))
+ return chart
+}
 const matterNotes={
  'Red giant':'Expanded, evolved star','Brown dwarf':'Substellar object','White dwarf':'Dense stellar remnant',
  'Neutron star':'Stellar remnant shown as a pulsar','Black hole':'Illustrative accretion disk',
@@ -42,6 +175,7 @@ const matterSymbols={Electron:'e⁻',Positron:'e⁺',Muon:'μ⁻',Tau:'τ⁻','E
  'Higgs boson':'H',Photon:'γ',Gluon:'g','W+ boson':'W⁺','W− boson':'W⁻','Z boson':'Z',Graviton:'G',Hydrogen:'H',Proton:'p⁺',Neutron:'n'}
 const compactKinds={'Black hole':'hole',Quasar:'quasar','Neutron star':'pulsar'}
 const stellarPeriods={Star:36,'Red giant':90,'Brown dwarf':5,'White dwarf':3,'Neutron star':1.4,'Black hole':12,Quasar:18}
+registerPresets()
 function stellar(type){return Object.hasOwn(stellarPeriods,type)}
 
 const ids=['scene','mode','em','grav','strong','weak','trail','names','grid','cosmic','speed','state','count','summary','info','hint','play','step','menu','fit','plus','minus','reset','add','help','constants']
@@ -72,7 +206,7 @@ const rotationData={Sun:[609.1,7.25],Mercury:[1407.6,.034],Venus:[-5832.5,2.64],
 function spinPeriod(p){
  if(p.tracer)return 0
  if(solar())return (rotationData[p.name]?.[0]??({Planet:24,Moon:96,Asteroid:8}[p.type]||0))/24
- return stellarPeriods[p.type]||({Planet:9,Moon:18,Asteroid:5}[p.type]||0)
+ return stellarPeriods[p.type]||planetPresets[p.type]?.[4]||({Planet:9,Moon:18,Asteroid:5}[p.type]||0)
 }
 // Separate spin time from orbital time so resuming never skips ahead.
 const spinControl=$('#axialRotation')
@@ -92,10 +226,10 @@ function spinPhase(p){
 }
 let autoOrbit=true
 function circularLaunch(type,x,y,z){
- if(!grav.checked||G()<=0||cosmo()||(!stellar(type)&&!['Planet','Moon','Asteroid'].includes(type)))return
+ if(!grav.checked||G()<=0||cosmo()||(!stellar(type)&&!planetPresets[type]&&!['Planet','Moon','Asteroid','Structure'].includes(type)))return
  let best=0,result
  for(const host of items){
-  if(!spinPeriod(host))continue
+  if(!spinPeriod(host)&&!host.field)continue
   const a=x-host.x,b=y-host.y,c=z-host.Z,r=H(a,b,c)
   if(!r)continue
   const soft=stellar(type)||stellar(host.type)?4:100
@@ -121,7 +255,9 @@ if(m===0){
  if(!u&&!v)p.u=1
 }
 if(compactKinds[type])p.compact=compactKinds[type]
+if(planetPresets[type]?.[6])p.layerMap=planetPresets[type][6]
 if(matterNotes[type])p.description=matterNotes[type]+'. Sandbox model with illustrative scales.'
+if(mesons[type]||baryons[type])p.description+=' Valence content is shown for reference. Internal structure is unresolved.'
 items.push(p);return p}
 function insert(type,x,y,u,v){
 if(type=='Hydrogen'){let a=make('Proton',x,y,u,v-(M()==4&&em.checked?0:1.4)),b=make('Electron',x+85,y,u,v+(M()==4&&em.checked?0:56));a.partner=b;b.partner=a}
@@ -275,7 +411,7 @@ if(bound(p))continue
 let m=mass(p);p.x=p.x*scale+dt*p.u/m;p.y=p.y*scale+dt*p.v/m;p.Z=p.Z*scale+dt*p.w/m
 p.u/=scale;p.v/=scale;p.w/=scale
 if(weak.checked&&p.type=='Neutron'&&!items.some(b=>b!==p&&nuclear(b)&&strong.checked&&H(b.x-p.x,b.y-p.y,b.Z-p.Z)<95)&&(p.age+=dt)>8){
-p.type=p.name='Proton';p.color=types.Proton[3];p.q=1;make('Electron',p.x+14,p.y,230,0).Z=p.Z;p.u-=11.5;p.decay=true}}
+p.type=p.name='Proton';p.description=matterNotes.Proton+'. Sandbox model with illustrative scales.';p.color=types.Proton[3];p.q=1;make('Electron',p.x+14,p.y,230,0).Z=p.Z;p.u-=11.5;p.decay=true}}
 if(!lag)kick(dt/2);sync()
 if(items.some(p=>!Number.isFinite(p.x+p.y+p.Z+p.u+p.v+p.w)||H(p.x,p.y,p.Z)>1e12)){
 restart();pause(false);hint.hidden=false;hint.textContent="Model exceeded its numerical range. Scenario reset. Click to dismiss.";return false}}
@@ -302,11 +438,12 @@ let r=bohr();g.fillStyle='#75dfff80'
 for(let [i,j,k] of points){let [x,y,d]=project(p.x+i*r,p.y+j*r,p.Z+k*r);if(d*Math.min(z,1)<1760)g.fillRect(x,y,1.5,1.5)}}
 function body(p){
 let [x,y,d,f]=project(p.x,p.y,p.Z);if(d*Math.min(z,1)>1740||bound(p))return;let r=Math.max(3,p.r*Math.sqrt(K)*f);if(solar())r=Math.max(2,p.r*(compressed?1.12:1)*(p.type==="Star"?z:Math.pow(z,.63)));p.sx=x;p.sy=y;p.sr=r;if(solar())solarHits.push({p,x,y,r:p.name==="Saturn"?r*1.94:r})
-if(p.compact)drawEngine(g,p,x,y,r,yaw+spinPhase(p),pitch)
+if(p.field)drawStructure(p,x,y,r)
+else if(p.compact)drawEngine(g,p,x,y,r,yaw+spinPhase(p),pitch)
 else if(stellar(p.type)){glow(x,y,r*3.9,p.color+'71');glow(x,y,r*2,p.color+'ae')}
 else glow(x,y,r*1.8,p.color+'44')
 if(p.decay){p.img=null;p.decay=false}
-if(!p.compact)globe(g,p,x,y,r,yaw,pitch,!!motion,spinPhase(p),solar()?(rotationData[p.name]?.[1]||0)*PI/180:0)
+if(!p.compact&&!p.field)globe(g,p,x,y,r,yaw,pitch,!!motion,spinPhase(p),solar()?(rotationData[p.name]?.[1]||0)*PI/180:0)
 if(selected==p){g.beginPath();g.arc(x,y,r+6,0,T);g.strokeStyle='#ccc4ff';g.lineWidth=1;g.stroke()}
 if((labelMode==='on')&&(!solar()||compressed||z>=5||p===selected||p===items[0]||items.indexOf(p)>=5)&&(!p.tracer||p==selected)){g.fillStyle='#d0d6ec';g.font='12px Arial';g.textAlign='center';g.fillText(p.name,x,y+r+20);if(solar())solarHits.push({p,x,y:y+r+16,w:g.measureText(p.name).width/2+4})}}
 let last=0,sample=0
@@ -494,38 +631,139 @@ body:not(.solar) #guide:after{content:none}
 body #dismiss{background:#421e32f5;border-color:#ff899e;color:#ffe2e5}
 body #dismiss:hover,body #dismiss:focus-visible{background:#a92e50}
 body #removeBody{color:#ffb2c0}
-dialog:has(#matterPicker){width:min(710px,95vw);padding:22px;max-height:90dvh;scrollbar-color:#505e88 #151c30}
-dialog:has(#matterPicker) #close{position:sticky;top:0;z-index:3;width:36px;height:36px;justify-content:center}
-#matterPicker h2{margin:0;font-size:23px;letter-spacing:-.5px}
-#matterPicker p{margin:3px 32px 12px 0;font-size:14px;color:#cad5f0}
-#matterSearch{height:42px;cursor:text;width:100%;padding:9px 14px;font:16px system-ui;background:#0b1124;color:white;border:1px solid #47577e;border-radius:12px}
-#matterSearch:before{display:none}
-#matterSearch::placeholder{color:#9cafcc}
-#launchSettings{margin:6px 0;padding:5px;border:none;background:none}
-#launchSettings summary{font-size:14px;color:#92d9ff}
-#launchSettings .row{justify-content:space-between}
-#matterPicker #choices{display:block;margin-bottom:16px}
-#choices section:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#choices h3{display:flex;align-items:center;gap:12px;grid-column:1/-1;margin:12px 0 2px;font-size:15px;color:#eceaff}
-#choices h3:after{content:"";height:1px;flex:1;background:#95aae137}
-#matterPicker #choices button:not([hidden]){display:flex;gap:10px;align-items:center;justify-content:flex-start;background:#0b112489;border:1px solid #91aaff30;min-height:53px;text-align:left;font:600 14px/1.25 system-ui;padding:9px 10px;margin:0;color:white}
+body dialog:has(#matterPicker){width:min(924px,96vw);padding:24px;max-height:94dvh;scrollbar-color:#505e88 #151c30;background:linear-gradient(130deg,#182039,#0e1426 84%);border-radius:20px}
+dialog:has(#matterPicker) #close{min-height:36px;width:36px;padding:0;font:23px system-ui;color:#c1cce3;border-radius:50%;background:#ffffff08}
+#matterPicker{font:14px/1.4 system-ui;color:#eff4ff}
 #matterPicker [hidden]{display:none!important}
-#matterPicker #choices button:is(:hover,:focus-visible){background:#253251;border-color:var(--tone)}
-#matterPicker small{display:block;color:#adbedc;font:400 12px/1.35 system-ui;margin-top:3px}
+#matterPicker h2{margin:0;font-size:25px;letter-spacing:-.7px}
+#matterPicker p{margin:2px 38px 16px 0;color:#bbc9e6}
+#matterPicker svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.matterFind{position:relative;clear:both}
+.matterFind svg{position:absolute;top:12px;left:14px;color:#a9bad9}
+#matterSearch{height:44px;cursor:text;width:100%;padding:8px 12px 8px 44px;font:16px system-ui;background:#070c1c96;color:white;border:1px solid #394662;border-radius:12px;appearance:auto;color-scheme:dark}
+#matterSearch:before{display:none}
+#matterSearch::placeholder{color:#96a7c7}
+#matterSearch:focus-visible{outline:2px solid #a59dff}
+.pickerContent{margin:18px 0 12px;display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px}
+#matterMenu{display:flex;flex-direction:column;gap:5px;border-right:1px solid #36405a;padding-right:14px}
+#matterMenu button,#allMatter{justify-content:flex-start;text-align:left;min-height:49px;padding:10px;gap:10px;color:#c1cce3;font:550 14px/1.35 system-ui;background:none;border:1px solid transparent;border-radius:10px}
+#matterMenu button:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);flex:none;margin-left:auto;opacity:.65}
+#matterMenu svg{color:#abb7ec}
+#matterMenu button[aria-selected=true]{background:linear-gradient(115deg,#55449799,#31477e88);border-color:#978cff77;color:#fff}
+#matterMenu button[aria-selected=true] svg{color:#d5ceff}
+#matterMenu button:hover{background-color:#a9bcff18}
+#allMatter{display:none;color:#b6baff}
+#matterPanel{min-width:0}
+.matterHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:38px;gap:8px}
+.matterHead h3{font:620 19px/1.25 system-ui;letter-spacing:-.4px}
+#catalogFilter{font:14px system-ui;width:auto;max-width:52%;min-width:0;min-height:36px;padding:6px 10px;border-radius:9px;color:#dce5ff;background:#1a253f}
+#matterList{max-height:clamp(300px,53dvh,456px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#52608d transparent;padding:3px}
+#matterList button:focus-visible{outline-offset:-2px}
+.matterCards h4{grid-column:1/-1;margin:4px 0 0;color:#c6cff7;font:600 14px system-ui}
+.matterCards h4:not(:first-child){margin-top:12px}
+.matterCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#matterPicker small{display:block;color:#abbad8;font:400 12px/1.4 system-ui}
+#matterPicker .matterCard{display:flex;gap:14px;align-items:center;justify-content:flex-start;background:#1b274367;border:1px solid #91aaff33;min-height:70px;text-align:left;font:600 14px/1.25 system-ui;padding:12px 15px;color:white;overflow-wrap:anywhere}
+#matterPicker .matterCard:hover,#matterPicker .matterCard:focus-visible{background:#23304d;border-color:var(--tone)}
+.matterCard small{margin-top:3px}
 .matterIcon{width:26px;height:26px;position:relative;flex:none;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff9,var(--tone) 25%,#080b1b 87%);box-shadow:0 0 12px color-mix(in srgb,var(--tone) 28%,transparent)}
 .matterIcon[data-symbol]{display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,#10182c);font:600 16px system-ui;box-shadow:none}
 .matterIcon[data-symbol]:before{content:attr(data-symbol)}
 .matterIcon:is(.hole,.quasar){background:#050511;border:2px solid var(--tone);transform:scale(.8) rotate(-22deg)}
 .matterIcon:is(.hole,.quasar):before{content:"";position:absolute;inset:7px -9px;border-radius:50%;border:2px solid var(--tone)}
 .matterIcon.quasar:after{content:"";position:absolute;inset:-10px 10px;background:linear-gradient(transparent,#67daff 22%,transparent 25% 75%,#67daff 78%,transparent)}
-@media(max-width:600px){
- dialog:has(#matterPicker){padding:14px}
- #choices section:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
- #matterPicker #choices button:not([hidden]){padding:8px;gap:7px;font-size:13px}
- #matterPicker small{font-size:11px}
- #choices section:last-of-type{margin-bottom:10px}
-}
 
+.matterIcon{width:30px;height:30px}
+.matterIcon img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.matterIcon:has(img):before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 28% 26%,#fff2,transparent 22%,#0003 51%,#010515dd 82%)}
+.matterIcon.starIcon{box-shadow:0 0 15px color-mix(in srgb,var(--tone) 50%,transparent);background:radial-gradient(circle at 45% 43%,#fff9,var(--tone) 68%,#fff9)}
+.matterIcon.rings:after{content:'';position:absolute;inset:10px -7px;border-radius:50%;border:2px solid #efdcaa;transform:rotate(-20deg)}
+.matterIcon.fieldIcon{height:18px;transform:rotate(-25deg);background:radial-gradient(ellipse,#fff 2%,#ffceaf 7%,#a7baff99 25%,#859cff44 50%,transparent 70%)}
+#launchSettings{padding:12px 0 8px;margin:0;border:0;border-top:1px solid #343f58}
+#launchSettings summary{font:550 14px system-ui;color:#bdc5ff}
+#launchSettings .row{justify-content:space-between}
+.quarks{--tone:#c49aff}
+.leptons{--tone:#68e4ba}
+.gauge{--tone:#ff948f}
+.scalar{--tone:#ffd272}
+.particleKey{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;color:#cbd6ee;font-size:13px}
+.particleKey span{display:flex;align-items:center;gap:6px}
+.particleKey span:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.particleChart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;text-align:center}
+.particleChart>span{font:550 12px system-ui;letter-spacing:1px;color:#a6b7db}
+#matterPicker .particle{min-width:0;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:space-between;font:500 13px/1.15 system-ui;color:var(--tone);padding:6px 8px 8px;border:1px solid color-mix(in srgb,var(--tone) 52%,transparent);background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 18%,#0e1529),color-mix(in srgb,var(--tone) 5%,#0e1529));border-radius:10px;min-height:82px}
+#matterPicker button.particle:hover,#matterPicker .particle:focus-visible{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 24%,#0e1529)}
+.quantum{display:flex;justify-content:space-between;width:100%;font:500 12px system-ui}
+.particle strong{font:600 31px/1.1 system-ui;letter-spacing:-1px}
+.particle sub,.particle sup{font-size:.55em;line-height:0}
+.particleName{color:#eef2ff}
+#matterPicker div.particle{padding:5px 3px 3px}
+div.particle .quantum{padding:0 4px}
+div.particle strong{font-size:21px}
+div.particle .particleName{display:none}
+.wPair{display:flex;gap:3px;width:100%}
+#matterPicker .wPair button{background:#ff968d17;color:#ffd3cf;border-color:#ff948f66;flex:1;min-width:0;min-height:32px;padding:2px 0;border-radius:6px;font:600 15px system-ui}
+#matterPicker .wPair button:hover{background:#a74e5a}
+#matterPicker .chartNote{margin-top:12px}
+#matterPicker .catalogNote{margin-bottom:10px}
+#matterPanel #matterList:has(.particleChart){max-height:none}
+#matterPicker .particleName{line-height:1.15;text-wrap:balance}
+#matterPicker .particle strong{padding-bottom:3px}
+#matterPicker .particle sub{bottom:-.15em;position:relative;vertical-align:baseline}
+@media(max-width:850px){.pickerContent{grid-template-columns:195px minmax(0,1fr);gap:14px}}
+@media(max-width:740px){
+ body dialog:has(#matterPicker){padding:15px;width:min(560px,97vw)}
+ .pickerContent{display:block;margin:12px 0}
+ #matterPicker.showPanel #matterMenu,#matterPicker:not(.showPanel) #matterPanel{display:none}
+ #matterMenu{padding:0;border:0;gap:4px}
+ #matterMenu button{min-height:48px;border-color:#879bd52b;background:#809ae408}
+ #allMatter{display:flex;padding:3px 0;min-height:36px}
+ #matterPicker h2{font-size:21px}
+ #matterPicker p{font-size:13px;margin-bottom:12px}
+ .matterHead h3{font-size:17px}
+ .matterHead{margin:4px 0 8px}
+ #matterList{max-height:min(54dvh,455px);padding:1px}
+ #matterPicker small{font-size:11px}
+ #matterPicker .matterCard{padding:10px;gap:10px;font-size:13px;min-height:60px}
+ .particleChart{gap:4px}
+ .particleKey{gap:9px;font-size:11px;margin-bottom:9px}
+ .particleKey span{gap:3px}
+ .particleChart>span{font-size:11px;letter-spacing:0}
+ #matterPicker .particle{padding:4px 2px 6px;font-size:11px;min-height:76px;border-radius:7px}
+ .quantum{font-size:10px;padding:0 2px}
+ .particle strong{font-size:24px}
+ #matterPicker div.particle{padding:3px 1px 1px}
+ #matterPicker .wPair button{font-size:12px;min-height:38px}
+ .particleName{overflow-wrap:normal}
+}
+@media(max-width:510px){
+ .matterCards{grid-template-columns:1fr}
+ #matterPicker .particle{font-size:clamp(9px,2.8vw,12px)}
+ #matterPicker .particleName{max-width:100%}
+ .matterIcon{width:27px;height:27px}
+ #matterSearch{padding-right:3px;padding-left:36px}
+ .matterFind svg{left:10px}
+}
+@media(max-height:650px){#matterList{max-height:none}.pickerContent{align-items:start}#matterMenu{position:sticky;top:0}.matterCards{max-height:55dvh;overflow:auto}}
+
+@media(max-height:800px) and (min-width:741px){
+ body dialog:has(#matterPicker){padding:16px 22px}
+ .pickerContent{margin:12px 0 8px}
+ .particleKey{margin-bottom:6px}
+ #matterPicker .particle{min-height:66px;padding:3px 6px 5px}
+ #matterPicker .particle strong{font-size:25px}
+ #matterPicker div.particle strong{font-size:18px}
+ .matterHead{margin-bottom:5px}
+ #matterPicker p{margin-bottom:9px}
+}
+@media(max-width:740px) and (max-height:750px){
+ #matterPicker.showPanel>p{display:none}
+ .matterFind{padding-top:6px}
+ .matterFind svg{top:18px}
+ .pickerContent{margin:6px 0}
+ .matterHead{margin:0}
+ .particleKey{margin-bottom:6px}
+}
 body #dismiss[hidden],body.solar #dismiss,body.wideSky #dismiss{display:none!important}
 @media(pointer:coarse){body #dismiss{width:46px;height:46px}}
 `
@@ -660,65 +898,151 @@ c.onwheel=e=>{
 $('#close').onclick=()=>dlg.close()
 function openMatter(){
  dialog(`<section id="matterPicker">
-  <h2>Add matter</h2>
-  <p>Choose a body, then tap to place or drag to launch.</p>
-  <input id="matterSearch" type="search" aria-label="Find matter" placeholder="Find a body or particle…" autocomplete="off">
+  <h2>Add Matter</h2>
+  <p>Choose an object, then tap to place or drag to launch.</p>
+  <div class="matterFind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+   <input id="matterSearch" type="search" aria-label="Find matter" placeholder="Search all matter…" autocomplete="off">
+  </div>
+  <div class="pickerContent">
+   <div id="matterMenu" role="tablist" aria-orientation="vertical" aria-label="Matter categories"></div>
+   <section id="matterPanel" role="tabpanel" aria-labelledby="matterHeading">
+    <button id="allMatter">‹ Categories</button>
+    <div class="matterHead"><h3 id="matterHeading"></h3><select id="catalogFilter" aria-label="Catalog group"><option value="">All groups</option></select></div>
+    <div id="matterList"></div>
+   </section>
+  </div>
   <details id="launchSettings"><summary>Launch settings</summary>
    <label class="row">Auto-orbit on click<input id="autoOrbitBox" type="checkbox" ${autoOrbit?'checked':''}></label>
    <div class="row"><label for="dep">Depth (lu)</label><input id="dep" type="number" min="-1200" max="1200" step="any" value="0"></div>
    <div class="row"><label for="vel">Depth speed</label><input id="vel" type="number" step="any" value="0"></div>
    <small>Auto-orbit applies to astronomical bodies with gravity on. For massless tracers, drag sets direction and the speed is c.</small>
   </details>
-  <div id="choices"></div>
-  <p id="noMatter" hidden>No match. Try a category or a shorter name.</p>
-  <small>Sandbox masses and radii use illustrative scales. Particle interactions are simplified. Free gluons and gravitons are visual aids.</small>
+  <small>Sandbox masses and sizes are illustrative. Particle interactions are simplified.</small>
  </section>`)
- const box=$('#choices'),search=$('#matterSearch')
- function choose(t){
+ const picker=$('#matterPicker'),menu=$('#matterMenu'),box=$('#matterList'),search=$('#matterSearch')
+ const filter=$('#catalogFilter'),panel=$('#matterPanel'),back=$('#allMatter')
+ const phone=matchMedia('(max-width:740px)')
+ const catalogItems=records.filter(r=>!r.burst).map(catalogPreset)
+ const presets=matterGroups.flatMap(([title,,list])=>(list||[]).map(type=>({type,section:title})))
+ for(const section of new Set(catalogItems.map(t=>t.section)))filter.add(new Option(section,section))
+ const model='Standard Model Particles'
+ let active=0
+ function choose(choice){
   for(const field of [$('#dep'),$('#vel')]){
    if(!field.checkValidity()){$('#launchSettings').open=true;field.reportValidity();return}
   }
   depth=+$('#dep').value;launch=+$('#vel').value
   autoOrbit=$('#autoOrbitBox').checked
-  pending=t;hint.hidden=false
-  hint.textContent=t+' · '+(types[t]?.[0]===0?'Drag for direction · Speed c':'Tap to place or drag to launch')+' · Tap here to cancel'
+  pending=choice;hint.hidden=false
+  hint.textContent=(choice.name||choice.type)+' · '+(types[choice.type]?.[0]===0?'Drag for direction · Speed c':'Tap to place or drag to launch')+' · Tap here to cancel'
   dlg.close();$('aside').classList.remove('open')
  }
- for(const [title,list] of matterGroups){
-  const group=document.createElement('section'),heading=document.createElement('h3')
-  group.setAttribute('aria-label',title)
-  heading.textContent=title;group.append(heading);box.append(group)
-  for(const t of list){
-   const button=document.createElement('button'),color=types[t]?.[3]||'#97e5ff'
-   button.type='button';button.dataset.type=t;button.setAttribute('aria-label',t)
-   button.style.setProperty('--tone',color)
-   const icon=document.createElement('span')
-   icon.className='matterIcon';icon.setAttribute('aria-hidden','true')
-   if(matterSymbols[t])icon.dataset.symbol=matterSymbols[t]
-   if(compactKinds[t])icon.classList.add(compactKinds[t])
-   const label=document.createElement('span')
-   label.textContent=t
-   const detail=matterNotes[t]
-   if(detail){
-    button.title=detail
-    const note=document.createElement('small')
-    note.textContent=t==='Quasar'?'Active galactic nucleus':t==='Graviton'?'Hypothetical · spin 2':detail.split(' · ').slice(0,2).join(' · ')
-    label.append(note)
+ function card(choice){
+  const {type,name,record,color}=choice
+  const button=document.createElement('button')
+  button.className='matterCard';button.dataset.type=type
+  button.setAttribute('aria-label',name||type)
+  button.style.setProperty('--tone',color||types[type]?.[3]||'#97e5ff')
+  const icon=document.createElement('span')
+  icon.className='matterIcon';icon.setAttribute('aria-hidden','true')
+  if(matterSymbols[type])icon.dataset.symbol=matterSymbols[type]
+  if(starPresets[type])icon.classList.add('starIcon')
+  if(compactKinds[type])icon.classList.add(compactKinds[type])
+  if(type==='Structure')icon.classList.add('fieldIcon')
+  const key=name?surfaceKey(choice):planetPresets[type]?.[6]
+  if(key){
+   const path='maps/'+key+(stellarMaps.has(key)?'.png':'.jpg')
+   const image=new Image()
+   image.loading='lazy';image.alt='';image.src=typeof offlineMaps==='undefined'?path:offlineMaps[path]
+   icon.append(image)
+  }
+  if(name==='Saturn')icon.classList.add('rings')
+  const label=document.createElement('span')
+  label.textContent=name||type
+  const note=document.createElement('small')
+  const detail=record?.group||matterNotes[type]||({Planet:'Rocky world',Moon:'Natural satellite',Asteroid:'Small rocky body',Star:'Main sequence',Hydrogen:'Proton and electron',Positron:'Electron antiparticle',Proton:'Positive charge',Neutron:'Neutral nucleon','Dark matter':'Gravity only'})[type]||choice.section
+  note.textContent=name==='Earth–Moon'?'Planet and moon · barycenter':record?.group==='Solar System'?type:detail
+  label.append(note);button.append(icon,label)
+  button.onclick=()=>choose(choice)
+  return button
+ }
+ function normalize(str){return str.toLowerCase().normalize('NFKC').replace(/[−–—]/g,'-').replaceAll('’',"'").trim()}
+ function render(){
+  const title=matterGroups[active][0],q=normalize(search.value)
+  const isCatalog=!q&&active===0
+  const chart=!q&&title===model
+  panel.querySelector('h3').textContent=q?'Search results':title
+  filter.hidden=!isCatalog
+  box.replaceChildren()
+  menu.querySelectorAll('button').forEach((t,i)=>{
+   t.setAttribute('aria-selected',!q&&i===active)
+   t.tabIndex=phone.matches||i===active?0:-1
+  })
+  if(chart){
+   box.innerHTML=`<div class="particleKey"><span class="quarks">Quarks</span><span class="leptons">Leptons</span><span class="gauge">Gauge bosons</span><span class="scalar">Higgs</span></div>`
+   box.append(particleChart(choose))
+   box.insertAdjacentHTML('beforeend','<small class="chartNote">I–III mark generations. Top left shows charge (e), top right shows spin (ℏ).</small>')
+  }else{
+   let list
+   if(q){
+    const words=q.split(/\s+/)
+    list=[...presets,...catalogItems].filter(({type,name,section,record})=>{
+     const aliases=type.endsWith('quark')?'quarks':type==='Higgs boson'?'scalar bosons':type.includes('boson')||['Photon','Gluon'].includes(type)?'gauge vector bosons':section===model||type==='Positron'?'leptons':''
+     const sign=type==='W+ boson'?'w plus w+':type==='W− boson'?'w minus w-':''
+     const family=mesons[type]?'mesons '+mesons[type][4]:baryons[type]?'baryons':''
+     const text=normalize([name,type,type+'s',section,record?.group,record?.constellation,matterSymbols[type],matterNotes[type],aliases,sign,family].join(' '))
+     return words.every(w=>text.includes(w))
+    })
+   }else list=isCatalog?catalogItems.filter(t=>!filter.value||filter.value===t.section):presets.filter(t=>t.section===title)
+   const grid=document.createElement('div')
+   grid.className='matterCards'
+   if(!q&&title==='Composite Particles'){
+    for(const [heading,family] of [['Mesons',mesons],['Baryons',baryons]]){
+     const label=document.createElement('h4')
+     label.textContent=heading
+     grid.append(label,...list.filter(item=>Object.hasOwn(family,item.type)).map(card))
+    }
+   }else grid.append(...list.map(card))
+   if(!list.length)grid.innerHTML='<p role="status">No matches. Try another name or symbol.</p>'
+   box.append(grid)
+   if(!q&&title==='Composite Particles')box.insertAdjacentHTML('afterbegin','<small class="catalogNote">Each hadron moves as one body. Only free neutrons have simulated decay.</small>')
+   if(!q&&title==='Planets')box.insertAdjacentHTML('afterbegin','<small class="catalogNote">Some presets use Solar System maps as examples.</small>')
+   if(isCatalog)box.insertAdjacentHTML('afterbegin','<small class="catalogNote">'+list.length+' objects · Extended structures move as one mass. Historical bursts stay in the explorer.</small>')
+  }
+  box.scrollTop=0
+ }
+ function select(i){
+  active=i;search.value='';picker.classList.add('showPanel');render()
+  if(phone.matches){dlg.scrollTop=0;back.focus({preventScroll:true})}
+ }
+ matterGroups.forEach(([title,path],i)=>{
+  const tab=document.createElement('button')
+  tab.id='matterTab'+i;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','matterPanel')
+  tab.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${title}</span>`
+  tab.onclick=()=>select(i)
+  tab.onkeydown=e=>{
+   const n=matterGroups.length
+   const index={ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1}[e.key]
+   if(index!==undefined){
+    e.preventDefault()
+    if(!phone.matches)select(index)
+    menu.children[index].focus()
    }
-   button.append(icon,label);button.onclick=()=>choose(t);group.append(button)
-   button.dataset.match=[title,t,detail||'',matterSymbols[t]||'',t==='W+ boson'?'w plus':t==='W− boson'?'w minus':''].join(' ').toLowerCase().replaceAll('−','-')
+  }
+  menu.append(tab)
+ })
+ back.onclick=()=>{search.value='';picker.classList.remove('showPanel');render();menu.children[active].focus()}
+ let wasOpen=false
+ search.onfocus=()=>{wasOpen=picker.classList.contains('showPanel')&&!search.value.trim()}
+ search.oninput=()=>{picker.classList.toggle('showPanel',!!search.value.trim()||wasOpen);render()}
+ search.onkeydown=e=>{
+  if(e.key==='Enter'&&search.value.trim()){
+   const found=box.querySelectorAll('.matterCard')
+   if(found.length===1){e.preventDefault();found[0].click()}
   }
  }
- search.oninput=()=>{
-  const words=search.value.toLowerCase().trim().replaceAll('−','-').split(/\s+/)
-  for(const group of box.children){
-   for(const btn of group.querySelectorAll('button'))btn.hidden=!words.every(w=>btn.dataset.match.includes(w))
-   group.hidden=!group.querySelector('button:not([hidden])')
-  }
-  $('#noMatter').hidden=!!box.querySelector('section:not([hidden])')
- }
- search.onkeydown=e=>{if(e.key==='Enter'){const found=box.querySelectorAll('button:not([hidden])');if(found.length===1)found[0].click()}}
- dlg.scrollTop=0
+ filter.onchange=render
+ render();dlg.scrollTop=0
 }
 add.onclick=()=>solar()?addSolar():openMatter()
 hint.onclick=()=>{pending=null;hint.hidden=true}
@@ -772,12 +1096,14 @@ c.onpointerup=e=>{
 let [x,y]=drag;drag=null;if(H(e.x-x,e.y-y)<5){info.classList.remove('folded');$('#mini').textContent='Fold'}
 if(pending){let k=(1-depth*Math.min(1,z)/1800)/K,[a,b,d]=invert((x-X)*k,(y-Y)*k,depth),[u,v,w]=invert((e.x-x)*k,(e.y-y)*k,launch),n=items.length
 if(autoOrbit&&!launch&&H(e.x-x,e.y-y)<5){
- const velocity=circularLaunch(pending,a,b,d)
+ const velocity=circularLaunch(pending.type,a,b,d)
  if(velocity)[u,v,w]=velocity
 }
-if(!launchMatter(pending,a,b,d,u,v,w)){
+if(!launchMatter(pending.type,a,b,d,u,v,w)){
  hint.textContent='Launch speed must be below c. Shorten the drag or click here to cancel.';return
 }
-selected=items[n];hint.click()}
+selected=items[n]
+if(pending.record)applyCatalog(selected,pending)
+hint.click()}
 else if(H(e.x-x,e.y-y)<5&&solar())pickSolar(x,y);else if(H(e.x-x,e.y-y)<5)selected=items.filter(p=>p.sr&&H(p.sx-x,p.sy-y)<p.sr+10).sort((a,b)=>b.d-a.d)[0]}
 installLabels();buildAtlas();initFlight();initAtlas();skyInit();onresize=resize;resize();restart();requestAnimationFrame(draw)
