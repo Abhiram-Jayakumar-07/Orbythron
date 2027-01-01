@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),PI=Math.PI,T=2*PI,H=Math.hypot
 let items=[],run=true,time=0,z=1,dx=0,dy=0,selected,pending,drag,W,L,X,Y,K,stars
-for(let [id,name,sym,color,on] of [['grav','Gravity','◎','#b09afa',1],['em','Electromagnetism','ϟ','#69ceff',1],['strong','Strong interaction','✣','#ffa067',1],['weak','Weak decay','∿','#6ce3bf',0],['axialRotation','Axial rotation','↻','#80ecc6',1],['trail','Motion trails','☄','#aab4d0',1],['names','Body labels','Aa','#aab4d0',1],['grid','3D spacetime grid','⊞','#aab4d0',1],['bend','Curvature · visual','∿','#d8acff',1]]){
+for(let [id,name,sym,color,on] of [['grav','Gravity','◎','#b09afa',1],['em','Electromagnetism','ϟ','#69ceff',1],['strong','Strong interaction','✣','#ffa067',1],['weak','Weak decay','∿','#6ce3bf',0],['axialRotation','Axial rotation','↻','#80ecc6',1],['trail','Motion trails','☄','#aab4d0',1],['names','Body labels','Aa','#aab4d0',1],['grid','3D spacetime grid','⊞','#d3d3d3',1],['bend','Curvature · visual','∿','#d8acff',1]]){
 $(id=='weak'||['grav','em','strong'].includes(id)?'#forces':'#display').insertAdjacentHTML('beforeend','<div class=row><i style="color:'+color+'">'+sym+'</i>'+name+'<input aria-label="'+name+'" type=checkbox id='+id+(on?' checked':'')+'></div>')}
-const types={Star:[10000,0,51,'#ff9a30'],Planet:[1,0,15,'#419cff'],Moon:[.1,0,8,'#bab7b3'],Proton:[2,1,12,'#ff7466'],Neutron:[2,0,12,'#b4acff'],Electron:[.05,-1,6,'#65dfff'],Positron:[.05,1,6,'#ff91ce'],'Up quark':[.5,2/3,9,'#7bf9c1'],'Down quark':[.5,-1/3,9,'#ffbd66']}
+const types={Atom:[2,0,14,'#8fefff'],Star:[10000,0,51,'#ff9a30'],Planet:[1,0,15,'#419cff'],Moon:[.1,0,8,'#bab7b3'],Proton:[2,1,12,'#ff7466'],Neutron:[2*1.00866491606/protonU,0,12,'#b4acff'],Electron:[2*electronU/protonU,-1,6,'#65dfff'],Positron:[2*electronU/protonU,1,6,'#ff91ce'],'Up quark':[.5,2/3,9,'#7bf9c1'],'Down quark':[.5,-1/3,9,'#ffbd66']}
 Object.assign(types,{'Dark matter':[280,0,19,'#9777ff'],Asteroid:[.015,0,6,'#c69a78']})
 // Sandbox presets use scaled mass, elementary charge, display radius and color.
 // They mix astronomical and particle scales for exploration, not SI predictions.
@@ -10,7 +10,8 @@ Object.assign(types,{
  'Brown dwarf':[500,0,25,'#c85338'],'Red giant':[16000,0,72,'#ff6736'],
  'White dwarf':[6000,0,14,'#dbeeff'],'Neutron star':[14000,0,31,'#86e7ff'],
  'Black hole':[50000,0,42,'#ffac60'],Quasar:[90000,0,54,'#ffe1ab'],
- Muon:[.4,-1,7,'#4dcddd'],Tau:[1.2,-1,8,'#9cafff'],
+ Muon:[2*105.658376/938.272089,-1,7,'#4dcddd'],Tau:[2*1776.93/938.272089,-1,8,'#9cafff'],
+ 'Electron antineutrino':[0,0,4,'#84fff1'],
  'Electron neutrino':[.001,0,4,'#76edc8'],'Muon neutrino':[.001,0,4,'#76dfe1'],'Tau neutrino':[.001,0,4,'#b9c2ff'],
  'Charm quark':[1.2,2/3,10,'#a5f09a'],'Strange quark':[.8,-1/3,9,'#c3a3ff'],
  'Top quark':[5,2/3,12,'#8bf2dc'],'Bottom quark':[2,-1/3,10,'#fc8caf'],
@@ -85,10 +86,8 @@ const matterGroups=[
  ['Planets','M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M4 12C-9 24 30 7 20 8',['Planet',...Object.keys(planetPresets),'Moon','Asteroid']],
  ['Stars','M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',['Star',...Object.keys(starPresets),'Red giant','Brown dwarf']],
  ['Condensed matter objects','M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M4 15C-4 11 18 7 21 10S6 18 4 15M4 10a9 9 0 0 1 14-5M20 14a9 9 0 0 1-14 5',['Black hole','Quasar','Neutron star','White dwarf']],
- ['Standard Model Particles','M21 12a9 3.6 0 1 1-18 0 9 3.6 0 1 1 18 0 M12 3a3.6 9 0 1 1 0 18 3.6 9 0 1 1 0-18M12 11v2',particleRows.flat().flatMap(t=>t==='W±'?['W+ boson','W− boson']:t)],
- ['Composite Particles','M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0M22 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0',[...Object.keys(mesons),...Object.keys(baryons)]],
- ['Other Particles','M2 12h4l3-8 5 16 4-8h4',['Positron','Graviton']],
- ['Other matter','M12 8 5 12v7l7 3 7-3v-7zM5 12l7 3 7-3m-7 3v7M3 6h6M6 3v6M16 4h5',['Hydrogen','Dark matter']]
+ ['Particles','M21 12a9 3.6 0 1 1-18 0 9 3.6 0 1 1 18 0 M12 3a3.6 9 0 1 1 0 18 3.6 9 0 1 1 0-18M12 11v2',particleRows.flat().flatMap(t=>t==='W±'?['W+ boson','W− boson']:t).concat(Object.keys(mesons),Object.keys(baryons),['Positron','Electron antineutrino','Graviton','Dark matter','Hydrogen'])],
+ ['Elements','M3 5h5v5H3z M16 5h5v5h-5z M3 13h5v5H3z M9.5 13h5v5h-5z M16 13h5v5h-5z']
 ]
 // Catalog objects keep their identifiers and artwork. Use sandbox units for dynamics.
 function catalogPreset(record){
@@ -163,6 +162,8 @@ function particleChart(choose){
  return chart
 }
 const matterNotes={
+ 'Dark matter':'Gravity only · particle identity unknown',
+ 'Electron antineutrino':'Massless approximation · free tracer',
  'Red giant':'Expanded, evolved star','Brown dwarf':'Substellar object','White dwarf':'Dense stellar remnant',
  'Neutron star':'Stellar remnant shown as a pulsar','Black hole':'Illustrative accretion disk',
  Quasar:'Active galactic nucleus powered by a supermassive black hole',
@@ -170,7 +171,7 @@ const matterNotes={
  'W+ boson':'Vector · spin 1','W− boson':'Vector · spin 1','Z boson':'Vector · spin 1',
  Graviton:'Hypothetical · spin 2 · massless tracer'
 }
-const matterSymbols={Electron:'e⁻',Positron:'e⁺',Muon:'μ⁻',Tau:'τ⁻','Electron neutrino':'νₑ','Muon neutrino':'νμ','Tau neutrino':'ντ',
+const matterSymbols={'Electron antineutrino':'ν̅ₑ',Electron:'e⁻',Positron:'e⁺',Muon:'μ⁻',Tau:'τ⁻','Electron neutrino':'νₑ','Muon neutrino':'νμ','Tau neutrino':'ντ',
  'Up quark':'u','Down quark':'d','Charm quark':'c','Strange quark':'s','Top quark':'t','Bottom quark':'b',
  'Higgs boson':'H',Photon:'γ',Gluon:'g','W+ boson':'W⁺','W− boson':'W⁻','Z boson':'Z',Graviton:'G',Hydrogen:'H',Proton:'p⁺',Neutron:'n'}
 const compactKinds={'Black hole':'hole',Quasar:'quasar','Neutron star':'pulsar'}
@@ -188,8 +189,8 @@ const defaults={'G':6.67430e-11,'c':299792458,'Λ':1.1056e-52,'κ / κ₀':1,'kB
 let C={...defaults}
 const ratio=k=>C[k]/defaults[k],G=()=>16*ratio('G'),q2=()=>ratio('e⁻ charge magnitude')**2,light=()=>ratio('c')*210,bohr=()=>55*ratio('ℏ')**2/q2(),temp=()=>2.72548/A
 function rates(a=A){
-let matter=.315/a**3,radiation=.00009/a**4,source=ratio('G')*ratio('π')*C['κ / κ₀']*ratio('H₀')**2
-let de=vacuum.checked?.68491*ratio('Λ')*ratio('c')**2:0
+let matter=om/a**3,radiation=orr/a**4,source=ratio('G')*ratio('π')*C['κ / κ₀']*ratio('H₀')**2
+let de=vacuum.checked?ol*ratio('H₀')**2*ratio('Λ')*ratio('c')**2:0
 return {h:Math.sqrt(source*(matter+radiation)+de),de,acc:de-source*(matter/2+radiation)}}
 function format(n){return Math.abs(n)>9999||Math.abs(n)<.001&&n?n.toExponential(2):+n.toFixed(3)}
 function dialog(html){$('article').innerHTML=html;dlg.showModal()}
@@ -259,12 +260,21 @@ if(planetPresets[type]?.[6])p.layerMap=planetPresets[type][6]
 if(matterNotes[type])p.description=matterNotes[type]+'. Sandbox model with illustrative scales.'
 if(mesons[type]||baryons[type])p.description+=' Valence content is shown for reference. Internal structure is unresolved.'
 items.push(p);return p}
+// Normalize the charge coupling with the electron mass in sandbox units.
+const electricK=()=>14000*types.Electron[0]/.05*q2()
 function insert(type,x,y,u,v){
-if(type=='Hydrogen'){let a=make('Proton',x,y,u,v-(M()==4&&em.checked?0:1.4)),b=make('Electron',x+85,y,u,v+(M()==4&&em.checked?0:56));a.partner=b;b.partner=a}
+if(type=='Hydrogen'){
+ const mp=types.Proton[0],me=types.Electron[0],r=85
+ const k=(em.checked?electricK()*(1/mp+1/me):0)+(grav.checked?G()*(mp+me):0)
+ const speed=Math.sqrt(k*r*r/(r*r+100)**1.5)
+ const a=make('Proton',x,y,u,v-speed*me/(mp+me)),b=make('Electron',x+r,y,u,v+speed*mp/(mp+me))
+ a.partner=b;b.partner=a
+}
 else make(type,x,y,u,v)}
-function launchMatter(type,x,y,z,u,v,w){
+function launchMatter(type,x,y,z,u,v,w,atom){
  const start=items.length
- insert(type,x,y,u,v)
+ if(atom)makeAtom(atom,x,y,u,v)
+ else insert(type,x,y,u,v)
  for(let p of items.slice(start)){
  p.Z=z
  if(!p.m){
@@ -289,8 +299,26 @@ target.onchange=()=>{selected=items[target.selectedIndex-1];info.classList.remov
 $('#inner').onclick=()=>{dx=dy=0;z=17}
 $('#outer').onclick=()=>fit.click()
 $('#snapshot').onclick=exportSolar
-$('#methods').onclick=()=>dialog('<b>Solar System · methods</b><p>Initial epoch JD 2451545.0 TDB. JPL Table 1 mean elements converted to approximate Keplerian states, then shifted to the nine-body barycenter in J2000 ecliptic orientation. The Earth marker includes the Moon. Other satellite systems are represented by their planetary centers of mass.</p><p>Default Newtonian pair gravity with DE440 GM values, velocity Verlet, fixed 10,800 s steps. Point masses. Lagrangian uses kick–drift, special relativity limits drift speed, and Einstein gravity adds a solar test-particle 1PN correction. No full GR or resolved moons. |ΔE/E₀| is relative energy drift, not position accuracy. The calculation is illustrative and unsuitable for navigation. Overrides to G and c scale the corresponding terms. Only gravity acts on neutral astronomical point masses. Nuclear, quantum and expansion models are outside this solver. Changes reset the energy reference.</p><p>Trails include faint initial reference ellipses. CSV vectors use the simulated barycenter. 1 au = 149,597,870.7 km.</p><a target="_blank" href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL elements ↗</a> · <a target="_blank" href="https://ssd.jpl.nasa.gov/astro_par.html">JPL parameters ↗</a>')
-function restart(){if(grab)c.onpointercancel();motion=null;
+$('#methods').onclick=()=>dialog('<b>Solar System · methods</b><p>Initial epoch JD 2451545.0 TDB. JPL Table 1 mean elements converted to approximate Keplerian states, then shifted to the nine-body barycenter in J2000 ecliptic orientation. The Earth marker includes the Moon. Other satellite systems are represented by their planetary centers of mass.</p><p>Default Newtonian pair gravity with DE440 GM values, velocity Verlet, four 2,700 s substeps per 3 hours. Point masses. Lagrangian uses the same symmetric update, special relativity limits drift speed, and Einstein gravity adds a solar test-particle 1PN correction. No full GR or resolved moons. |ΔE/E₀| is relative energy drift, not position accuracy. The calculation is illustrative and unsuitable for navigation. Overrides to G and c scale the corresponding terms. Only gravity acts on neutral astronomical point masses. Nuclear, quantum and expansion models are outside this solver. Changes reset the energy reference.</p><p>Trails include faint initial reference ellipses. CSV vectors use the simulated barycenter. 1 au = 149,597,870.7 km.</p><a target="_blank" href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL elements ↗</a> · <a target="_blank" href="https://ssd.jpl.nasa.gov/astro_par.html">JPL parameters ↗</a>')
+let currentDynamics=M()
+function transformMomenta(enterSR){
+ const c0=solar()?299792.458*ratio('c'):light()
+ const changed=[]
+ for(const p of items){
+  if(!solar()&&!p.m)continue
+  const vector=solar()?p.vel:[p.u,p.v,p.w]
+  const b=H(...vector)/((solar()?1:p.m)*c0)
+  if(enterSR&&b>=1)return false
+  const factor=enterSR?1/Math.sqrt(1-b*b):1/H(1,b)
+  changed.push([p,vector.map(x=>x*factor)])
+ }
+ for(const [p,v] of changed){
+  if(solar())p.vel=v
+  else [p.u,p.v,p.w]=v
+ }
+ return true
+}
+function restart(){currentDynamics=M();if(grab)c.onpointercancel();motion=null;
 if(!solar())$('#guide').textContent=innerWidth<=880?'Drag to move · Tap to cycle · Pinch to zoom':'Drag body · Right-drag orbit · Middle pan · F center · Del remove'
 skippedSpinTime=0;frozenAt=spinControl.checked?null:0
 chosen=null;$("#selection").hidden=true;
@@ -324,6 +352,11 @@ if(scenario()==4)for(let i=0;i<38;i++){
 let a=i*2.4,r=90+310*(i%11)/11,b=Math.asin(1-2*(i+.5)/38)
 let p=make(i%5?'Planet':'Dark matter',r*Math.cos(a)*Math.cos(b),r*Math.sin(a)*Math.cos(b),0,0,i%5?'Galaxy '+i:'Halo '+i,i%5?6:13,i%5?'#8fc6ff':'#aa86ff');p.Z=r*Math.sin(b);p.tracer=true}
 if(scenario()==5){make('Star',0,0,0,0,'Primary',32);let p=make('Asteroid',95,0,0,46,'Probe',10);p.w=6*p.m;selected=p}
+if(M()===2&&scenario()!==0&&!transformMomenta(true)){
+ mode.selectedIndex=currentDynamics=0
+ hint.hidden=false;hint.textContent='Initial speed exceeds c. Scenario opened in Newtonian mode.'
+}
+sync()
 cosmic.hidden=!cosmo()
 }
 function nuclear(p){return ['Proton','Neutron'].includes(p.type)}
@@ -359,7 +392,7 @@ function kick(dt){
 pnLimit=false
 for(let p of items)p.ax=p.ay=p.az=p.pn=p.du=p.dv=p.dw=p.newton=0
 for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-let a=items[i],b=items[j];if(!a.m||!b.m||bound(a)||bound(b))continue
+let a=items[i],b=items[j];if(!a.m||!b.m||bound(a)||bound(b)||(a.tracer&&b.tracer&&cosmo()))continue
 let x=b.x-a.x,y=b.y-a.y,l=b.Z-a.Z,d=H(x,y,l),s=d*d+(stellar(a.type)||stellar(b.type)?4:100),r=Math.sqrt(s)
 let ma=gravityMass(a),mb=gravityMass(b),F=grav.checked?G()*ma*mb/(s*r):0
 for(let [p,h] of [[a,F/ma],[b,-F/mb]]){p.ax+=x*h;p.ay+=y*h;p.az+=l*h}
@@ -371,7 +404,7 @@ let h=mu*sig/(s*r*light()**2),B=4*mu/r-u*u-v*v-w*w,D=4*(x*u+y*v+l*w)
 let U=h*(B*x+D*u),V=h*(B*y+D*v),Q=h*(B*l+D*w)
 p.newton+=mu*d/(s*r);p.ax+=U;p.ay+=V;p.az+=Q;p.pn+=H(U,V,Q)
 p.du+=p.m*U;p.dv+=p.m*V;p.dw+=p.m*Q}}
-let f=F-(em.checked&&!bound(a.partner||{})&&!bound(b.partner||{})?14000*q2()*a.q*b.q/(s*r):0)
+let f=F-(em.checked&&!bound(a.partner||{})&&!bound(b.partner||{})?electricK()*a.q*b.q/(s*r):0)
 if(strong.checked){if(quark(a)&&quark(b))f+=.034*(1-60/r)
 if(nuclear(a)&&nuclear(b))f+=4*C.e**(-d/42)*(1-34/r)}
 a.du+=x*f;a.dv+=y*f;a.dw+=l*f;b.du-=x*f;b.dv-=y*f;b.dw-=l*f}
@@ -380,12 +413,12 @@ function safeStep(maximum){
 if((!grav.checked||!G())&&!em.checked&&!strong.checked)return maximum
 let h=maximum
 for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-let a=items[i],b=items[j];if(!a.m||!b.m||bound(a)||bound(b))continue
+let a=items[i],b=items[j];if(!a.m||!b.m||bound(a)||bound(b)||(a.tracer&&b.tracer&&cosmo()))continue
 let r=Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2+(a.Z-b.Z)**2+((stellar(a.type)||stellar(b.type))?4:100))
 let m=mass(a),n=mass(b),v=H(a.u/m-b.u/n,a.v/m-b.v/n,a.w/m-b.w/n)
 let strength=grav.checked?G()*(gravityMass(a)+gravityMass(b)):0
 if(em.checked&&a.q&&b.q&&!bound(a.partner||{})&&!bound(b.partner||{}))
- strength+=14000*q2()*Math.abs(a.q*b.q)*(1/a.m+1/b.m)
+ strength+=electricK()*Math.abs(a.q*b.q)*(1/a.m+1/b.m)
 // Resolve spring oscillations even when gravity and charge are off.
 if(strong.checked&&quark(a)&&quark(b))h=Math.min(h,.025/Math.sqrt(.034*(1/a.m+1/b.m)))
 if(strong.checked&&nuclear(a)&&nuclear(b))h=Math.min(h,.025/Math.sqrt(4*(1/a.m+1/b.m)))
@@ -401,18 +434,72 @@ if(!(h>1e-10)||++steps>1800){pause(false);hint.hidden=false;hint.textContent='Ti
 if(tick(h)===false)return
 left-=h}}
 
+function backgroundStep(dt){
+ if(!cosmo()||!expand.checked||A>=1e5)return 1
+ const h=.026*dt,k1=rates(A).h,k2=rates(A*Math.exp(h*k1/2)).h
+ const k3=rates(A*Math.exp(h*k2/2)).h,k4=rates(A*Math.exp(h*k3)).h
+ const old=A
+ A=Math.min(1e5,A*Math.exp(h*(k1+2*k2+2*k3+k4)/6))
+ elapsed+=h*hTime
+ if(A>=1e5)expand.checked=false
+ return A/old
+}
+function decayNeutron(parent){
+ // Rest-frame energies in sandbox mass units, momenta in units of mass times c.
+ // Allowed unpolarized spectrum p E (Emax-E)^2. Recoil fixes the neutrino energy.
+ const mn=parent.m,me=types.Electron[0],mp=types.Proton[0],c0=light()
+ const end=(mn*mn-mp*mp+me*me)/(2*mn)
+ let E,k
+ do{
+  E=me+Math.random()*(end-me)
+  k=Math.sqrt(E*E-me*me)
+ }while(Math.random()*end**2*(end-me)**2>k*E*(end-E)**2)
+ function direction(){
+  const z=2*Math.random()-1,r=Math.sqrt(1-z*z),a=T*Math.random()
+  return [r*cos(a),r*sin(a),z]
+ }
+ const pe=direction().map(x=>x*k),dir=direction()
+ const En=mn*(end-E)/(mn-E+dir.reduce((s,x,i)=>s+x*pe[i],0))
+ const pn=dir.map(x=>x*En),pp=pe.map((x,i)=>-x-pn[i])
+ const keys=['u','v','w'],boost=keys.map(key=>parent[key]/(mn*c0))
+ const gamma=H(1,...boost)
+ const electron=make('Electron',parent.x,parent.y),nu=make('Electron antineutrino',parent.x,parent.y)
+ parent.type=parent.name='Proton';parent.m=mp;parent.q=1;parent.color=types.Proton[3]
+ parent.description=matterNotes.Proton;parent.decay=true
+ for(const [p,P,energy] of [[parent,pp,mn-E-En],[electron,pe,E],[nu,pn,En]]){
+  p.Z=parent.Z
+  const dot=P.reduce((s,x,i)=>s+x*boost[i],0)
+  keys.forEach((key,i)=>{
+   p[key]=M()===2?c0*(P[i]+boost[i]*(energy+dot/(1+gamma))):
+     p.m?p.m*c0*(boost[i]+P[i]/energy):P[i]
+  })
+ }
+}
 function tick(dt){
-time+=dt;sync();let lag=M()==1
-kick(lag?dt:dt/2);if(M()===4)sync()
-let scale=1
-if(cosmo()&&expand.checked&&A<1e5){let da=.026*dt;scale=Math.exp(da*rates(A*Math.exp(da*rates().h/2)).h);A*=scale;elapsed+=da*14.51;if(A>=1e5)expand.checked=false}
-for(let p of items.slice()){
-if(bound(p))continue
-let m=mass(p);p.x=p.x*scale+dt*p.u/m;p.y=p.y*scale+dt*p.v/m;p.Z=p.Z*scale+dt*p.w/m
-p.u/=scale;p.v/=scale;p.w/=scale
-if(weak.checked&&p.type=='Neutron'&&!items.some(b=>b!==p&&nuclear(b)&&strong.checked&&H(b.x-p.x,b.y-p.y,b.Z-p.Z)<95)&&(p.age+=dt)>8){
-p.type=p.name='Proton';p.description=matterNotes.Proton+'. Sandbox model with illustrative scales.';p.color=types.Proton[3];p.q=1;make('Electron',p.x+14,p.y,230,0).Z=p.Z;p.u-=11.5;p.decay=true}}
-if(!lag)kick(dt/2);sync()
+ time+=dt;sync()
+ kick(dt/2);if(M()===4)sync()
+ const scale=backgroundStep(dt),stretch=Math.sqrt(scale)
+ for(let p of items.slice()){
+  if(bound(p))continue
+  const m=mass(p),proper=dt*nuclearRate*p.m/m
+  if(p.atom)p.properSeconds+=proper
+  const drift=dt*(p.m?1:stretch)/m
+  p.x=p.x*scale+drift*p.u;p.y=p.y*scale+drift*p.v;p.Z=p.Z*scale+drift*p.w
+  p.u/=scale;p.v/=scale;p.w/=scale
+  if(weak.checked&&p.type==='Neutron'){
+   p.decayAt??=-neutronLifetime*Math.log1p(-Math.random())
+   if((p.age+=proper)>=p.decayAt)decayNeutron(p)
+  }
+ }
+ // For velocity-dependent accelerations, correct the predicted endpoint kick.
+ if(M()===3){
+  const half=items.map(p=>[p.u,p.v,p.w])
+  kick(dt/2);kick(0)
+  items.forEach((p,i)=>{
+   p.u=half[i][0]+p.du*dt/2;p.v=half[i][1]+p.dv*dt/2;p.w=half[i][2]+p.dw*dt/2
+  })
+ }else kick(dt/2)
+ sync()
 if(items.some(p=>!Number.isFinite(p.x+p.y+p.Z+p.u+p.v+p.w)||H(p.x,p.y,p.Z)>1e12)){
 restart();pause(false);hint.hidden=false;hint.textContent="Model exceeded its numerical range. Scenario reset. Click to dismiss.";return false}}
 function resize(){
@@ -434,22 +521,23 @@ function project(x,y,l=0){let [u,v,d]=rotate(x,y,l),f=1800/(1800-d*Math.min(1,z)
 function line(a,b,col,width=1){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=col;g.lineWidth=width;g.stroke()}
 let points=Array.from({length:4400},()=>{let t=T*Math.random(),v=2*Math.random()-1,r=-.5*Math.log(Math.random()*Math.random()*Math.random()),s=r*Math.sqrt(1-v*v);return [s*cos(t),s*sin(t),r*v]})
 function cloud(p){
-let r=bohr();g.fillStyle='#75dfff80'
+let r=bohr()*(1+electronU/protonU);g.fillStyle='#75dfff80'
 for(let [i,j,k] of points){let [x,y,d]=project(p.x+i*r,p.y+j*r,p.Z+k*r);if(d*Math.min(z,1)<1760)g.fillRect(x,y,1.5,1.5)}}
 function body(p){
 let [x,y,d,f]=project(p.x,p.y,p.Z);if(d*Math.min(z,1)>1740||bound(p))return;let r=Math.max(3,p.r*Math.sqrt(K)*f);if(solar())r=Math.max(2,p.r*(compressed?1.12:1)*(p.type==="Star"?z:Math.pow(z,.63)));p.sx=x;p.sy=y;p.sr=r;if(solar())solarHits.push({p,x,y,r:p.name==="Saturn"?r*1.94:r})
-if(p.field)drawStructure(p,x,y,r)
+if(p.atom)drawAtom(p,x,y,r)
+else if(p.field)drawStructure(p,x,y,r)
 else if(p.compact)drawEngine(g,p,x,y,r,yaw+spinPhase(p),pitch)
 else if(stellar(p.type)){glow(x,y,r*3.9,p.color+'71');glow(x,y,r*2,p.color+'ae')}
 else glow(x,y,r*1.8,p.color+'44')
 if(p.decay){p.img=null;p.decay=false}
-if(!p.compact&&!p.field)globe(g,p,x,y,r,yaw,pitch,!!motion,spinPhase(p),solar()?(rotationData[p.name]?.[1]||0)*PI/180:0)
+if(!p.atom&&!p.compact&&!p.field)globe(g,p,x,y,r,yaw,pitch,!!motion,spinPhase(p),solar()?(rotationData[p.name]?.[1]||0)*PI/180:0)
 if(selected==p){g.beginPath();g.arc(x,y,r+6,0,T);g.strokeStyle='#ccc4ff';g.lineWidth=1;g.stroke()}
 if((labelMode==='on')&&(!solar()||compressed||z>=5||p===selected||p===items[0]||items.indexOf(p)>=5)&&(!p.tracer||p==selected)){g.fillStyle='#d0d6ec';g.font='12px Arial';g.textAlign='center';g.fillText(p.name,x,y+r+20);if(solar())solarHits.push({p,x,y:y+r+16,w:g.measureText(p.name).width/2+4})}}
 let last=0,sample=0
 const bend=$('#bend')
 let previousModel=-1
-const axisColors=['#ff9498','#80ecc6','#84b5ff']
+const gridColor='#d3d3d3'
 function curvatureAt(star,r){
 return 48*(G()*gravityMass(star)/light()**2)**2/r**6
 }
@@ -513,7 +601,7 @@ if(Math.max(start[0],end[0])< -100||Math.min(start[0],end[0])>W+100||Math.max(st
 
 let h=Math.abs((base[2]+b[2]*(a+e)/2)/depthLimit)
 g.globalAlpha=((u===0||v===0) ? .42 : .15)*(1-.8*h)
-g.strokeStyle=axisColors[i];g.lineWidth=.9;g.beginPath();g.moveTo(...start)
+g.strokeStyle=gridColor;g.lineWidth=.9;g.beginPath();g.moveTo(...start)
 if(sources.some(star=>{let s=[star.x,star.y,star.Z];return (s[j]-u)**2+(s[k]-v)**2<36*step*step})){
 let n=Math.min(200,Math.ceil((e-a)*K/18))
 for(let m=1;m<n;m++)g.lineTo(...point(a+(e-a)*m/n))}
@@ -589,10 +677,10 @@ let metrics=p?p.name+' · |g| '+format(H(p.ax,p.ay,p.az))+' lu/tu²':'Empty spac
 if(pnLimit)metrics+='<br>1PN limit · affected pairs use Newtonian gravity'
 if(M()==3&&p)metrics+='<br>1PN correction '+format(p.pn)+' lu/tu²'+(p.pn?'<br>|δg| / |gₙ| ≈ '+format(100*p.pn/p.newton)+'%':'')
 if(M()==2&&p)metrics+='<br>v/c '+format(H(p.u,p.v,p.w)/mass(p)/light())
-if(M()==4)metrics+=em.checked&&items.some(bound)?'<br>1s · a₀ = '+format(bohr())+' lu':em.checked?'<br>Add Hydrogen for a 1s cloud':'<br>Electric binding off'
+if(M()==4)metrics+=em.checked&&items.some(p=>bound(p)||p.atom?.e===1)?'<br>1s · a₀ = '+format(bohr())+' lu':em.checked?'<br>Add Hydrogen for a 1s cloud':'<br>Electric binding off'
 if(cosmo())metrics='a = '+format(A)+' · +'+format(elapsed)+' Gyr<br>H = '+format(expand.checked?defaults['H₀']*R.h:0)+' km/s/Mpc<br>'+(expand.checked?(R.h===0?'Static':R.acc>0?'Accelerating ↗':'Decelerating ↘'):'Expansion frozen')+' · ΩΛ '+format(R.de/(R.h**2||1))
 if(solar()){target.selectedIndex=items.indexOf(selected)+1
-metrics='JD '+(2451545+time).toFixed(3)+' TDB<br>'+(compressed?'Compressed distances':'Linear distances')+' · 3 h step<br>'+(M()<2&&grav.checked&&G()&&baseline?'|ΔE/E₀| '+Math.abs(energy()/baseline-1).toExponential(3):'Non-reference dynamics')+(edited?' · edited':'')}
+metrics='JD '+(2451545+time).toFixed(3)+' TDB<br>'+(compressed?'Compressed distances':'Linear distances')+' · 45 min substeps<br>'+(M()<2&&grav.checked&&G()&&baseline?'|ΔE/E₀| '+Math.abs(energy()/baseline-1).toExponential(3):'Non-reference dynamics')+(edited?' · edited':'')}
 if(p&&spinPeriod(p))metrics+=!spinControl.checked?'<br>Axial rotation · off':(p.compact&&p.compact!=='pulsar'?'<br>Disk animation · ':'<br>Spin · ')+format(Math.abs(spinPeriod(p))*(solar()?24:1))+(solar()?' h':' tu')+(spinPeriod(p)<0?' · retrograde':'')
 summary.innerHTML=metrics+gridText
 $('output').textContent=solar()?time.toFixed(3)+' d':time.toFixed(1)+' tu'
@@ -601,7 +689,7 @@ if(solar()&&selected&&chosen!==selected)viewDetails(selected)
 if(solar()&&!selected&&chosen?.pos){chosen=null;$('#selection').hidden=true}
 if(solar()&&selected)$('#selectionTitle').innerHTML=solarStats(selected)
 if(selected){let p=selected,b=p.partner,d=b?H(b.x-p.x,b.y-p.y,b.Z-p.Z):0
-$('#stats').innerHTML=solar()?solarStats(p):'<b>'+p.name+'</b>'+(matterNotes[p.type]?'<br>'+matterNotes[p.type]:'')+(!p.m?'<br>Free tracer · c · no interactions':'')+'<br>XYZ　'+[p.x,p.y,p.Z].map(format).join(' · ')+'<br>Mass '+p.m+' · Charge '+format(p.q*ratio('e⁻ charge magnitude'))+'<br>Speed '+format(H(p.u,p.v,p.w)/mass(p))+' lu/tu<br>|g| '+format(H(p.ax,p.ay,p.az))+' lu/tu²<br>'+ (b?(bound(b)||bound(p)?'Hydrogen · 1s density':'Pair distance '+format(d)+'<br>'+(d>220?'Separated':em.checked?'Within atomic range':'Electric binding off')):quark(p)?strong.checked?'Confinement enabled':'Confinement off':p.type=='Neutron'&&weak.checked?'Free decay clock '+p.age.toFixed(1)+' / 8':p.type=='Dark matter'?'Gravity only':'')}
+$('#stats').innerHTML=solar()?solarStats(p):'<b>'+p.name+'</b>'+(p.atom?'<span class="atomReadout">'+atomStats(p)+'</span>':'')+(matterNotes[p.type]?'<br>'+matterNotes[p.type]:'')+(!p.m?'<br>Free tracer · c · no interactions':'')+'<br>XYZ　'+[p.x,p.y,p.Z].map(format).join(' · ')+'<br>Model mass '+format(p.m)+' · Charge '+format(p.q*ratio('e⁻ charge magnitude'))+'<br>Speed '+format(H(p.u,p.v,p.w)/mass(p))+' lu/tu<br>|g| '+format(H(p.ax,p.ay,p.az))+' lu/tu²<br>'+ (b?(bound(b)||bound(p)?'Hydrogen · 1s density':'Pair distance '+format(d)+'<br>'+(d>220?'Separated':em.checked?'Within atomic range':'Electric binding off')):quark(p)?strong.checked?'Confinement enabled':'Confinement off':p.type=='Neutron'&&weak.checked?'Proper time '+format(p.age)+' s · mean lifetime 878.4 s':p.type=='Dark matter'?'Gravity only':'')}
 hoverLabel();requestAnimationFrame(draw)}
 info.innerHTML='<div id=stats></div><div class=row><button id=inspect>Explore ↗</button><button id=mini>Fold</button><button id=removeBody>Remove</button><button id=dismiss>Close</button></div>'
 const closeBody=$('#dismiss')
@@ -872,7 +960,18 @@ step.onclick=()=>{pause(false);if(solar()){advanceSolar(solarStep);return}integr
 reset.onclick=restart
 scene.onchange=()=>{if(solar())mode.selectedIndex=0;else if(scenario()==4)mode.selectedIndex=5;else if(scenario()==5)mode.selectedIndex=3;else if(cosmo())mode.selectedIndex=0;restart();$('aside').classList.remove('open')}
 mode.onchange=()=>{
+ if((M()===2)!==(currentDynamics===2)){
+  if(!solar()&&currentDynamics===4)sync()
+  if(!transformMomenta(M()===2)){
+   mode.selectedIndex=currentDynamics
+   if(!solar())sync()
+   hint.hidden=false;hint.textContent='Cannot enter relativity with a speed at or above c. Reduce speed or reset the scenario.'
+   return
+  }
+ }
+ currentDynamics=M()
 if(solar()){updateSolar();return}
+sync()
 cosmic.hidden=!cosmo()
 if(cosmo()&&!scenario()&&items.length==7&&items[0].name=="Sol"){scene.selectedIndex=4;restart()}
 else if(M()==4&&!scenario()&&items.length==7&&items[0].name=="Sol"){scene.selectedIndex=1;restart()}
@@ -907,7 +1006,7 @@ function openMatter(){
    <div id="matterMenu" role="tablist" aria-orientation="vertical" aria-label="Matter categories"></div>
    <section id="matterPanel" role="tabpanel" aria-labelledby="matterHeading">
     <button id="allMatter">‹ Categories</button>
-    <div class="matterHead"><h3 id="matterHeading"></h3><select id="catalogFilter" aria-label="Catalog group"><option value="">All groups</option></select></div>
+    <div class="matterHead"><h3 id="matterHeading"></h3><button class="jumpAtom" id="jumpAtom" hidden>Custom atom ↓</button><select id="catalogFilter" aria-label="Catalog group"><option value="">All groups</option></select></div>
     <div id="matterList"></div>
    </section>
   </div>
@@ -925,7 +1024,7 @@ function openMatter(){
  const catalogItems=records.filter(r=>!r.burst).map(catalogPreset)
  const presets=matterGroups.flatMap(([title,,list])=>(list||[]).map(type=>({type,section:title})))
  for(const section of new Set(catalogItems.map(t=>t.section)))filter.add(new Option(section,section))
- const model='Standard Model Particles'
+ const model='Particles'
  let active=0
  function choose(choice){
   for(const field of [$('#dep'),$('#vel')]){
@@ -949,7 +1048,7 @@ function openMatter(){
   if(starPresets[type])icon.classList.add('starIcon')
   if(compactKinds[type])icon.classList.add(compactKinds[type])
   if(type==='Structure')icon.classList.add('fieldIcon')
-  const key=name?surfaceKey(choice):planetPresets[type]?.[6]
+  const key=choice.atom?null:name?surfaceKey(choice):planetPresets[type]?.[6]
   if(key){
    const path='maps/'+key+(stellarMaps.has(key)?'.png':'.jpg')
    const image=new Image()
@@ -960,7 +1059,7 @@ function openMatter(){
   const label=document.createElement('span')
   label.textContent=name||type
   const note=document.createElement('small')
-  const detail=record?.group||matterNotes[type]||({Planet:'Rocky world',Moon:'Natural satellite',Asteroid:'Small rocky body',Star:'Main sequence',Hydrogen:'Proton and electron',Positron:'Electron antiparticle',Proton:'Positive charge',Neutron:'Neutral nucleon','Dark matter':'Gravity only'})[type]||choice.section
+  const detail=record?.group||(type==='Hydrogen'?'Separate proton and electron':matterNotes[type])||({Planet:'Rocky world',Moon:'Natural satellite',Asteroid:'Small rocky body',Star:'Main sequence',Hydrogen:'Proton and electron',Positron:'Electron antiparticle',Proton:'Positive charge',Neutron:'Neutral nucleon','Dark matter':'Gravity only'})[type]||choice.section
   note.textContent=name==='Earth–Moon'?'Planet and moon · barycenter':record?.group==='Solar System'?type:detail
   label.append(note);button.append(icon,label)
   button.onclick=()=>choose(choice)
@@ -971,6 +1070,8 @@ function openMatter(){
   const title=matterGroups[active][0],q=normalize(search.value)
   const isCatalog=!q&&active===0
   const chart=!q&&title===model
+  const elementsOpen=!q&&title==='Elements'
+  $('#jumpAtom').hidden=!elementsOpen
   panel.querySelector('h3').textContent=q?'Search results':title
   filter.hidden=!isCatalog
   box.replaceChildren()
@@ -978,34 +1079,52 @@ function openMatter(){
    t.setAttribute('aria-selected',!q&&i===active)
    t.tabIndex=phone.matches||i===active?0:-1
   })
-  if(chart){
-   box.innerHTML=`<div class="particleKey"><span class="quarks">Quarks</span><span class="leptons">Leptons</span><span class="gauge">Gauge bosons</span><span class="scalar">Higgs</span></div>`
+  if(elementsOpen){
+   elementPanel(box,choose)
+   box.insertAdjacentHTML('afterbegin','<small class="tableTip">Swipe the table sideways for more elements. Select a tile, then use the form below.</small>')
+   $('#jumpAtom').onclick=()=>$('#atomBuilder').scrollIntoView({block:'start'})
+  }else if(chart){
+   box.innerHTML=`<h4 class="particleSection">Standard Model</h4><div class="particleKey"><span class="quarks">Quarks</span><span class="leptons">Leptons</span><span class="gauge">Gauge bosons</span><span class="scalar">Higgs</span></div>`
    box.append(particleChart(choose))
    box.insertAdjacentHTML('beforeend','<small class="chartNote">I–III mark generations. Top left shows charge (e), top right shows spin (ℏ).</small>')
+   const grid=document.createElement('div')
+   grid.className='matterCards'
+   for(const [heading,typesInGroup] of [['Mesons',Object.keys(mesons)],['Baryons',Object.keys(baryons)],['Other particles',['Positron','Electron antineutrino','Graviton','Dark matter']],['Atomic pair',['Hydrogen']]]){
+    const label=document.createElement('h4')
+    label.className='particleSection';label.textContent=heading
+    grid.append(label,...typesInGroup.map(type=>card({type,section:heading})))
+   }
+   box.insertAdjacentHTML('beforeend','<h4 class="particleSection">Composite particles</h4><small class="categoryNote">Hadrons move as single bodies. Quark content is shown for reference.</small>')
+   box.append(grid)
   }else{
    let list
    if(q){
     const words=q.split(/\s+/)
     list=[...presets,...catalogItems].filter(({type,name,section,record})=>{
-     const aliases=type.endsWith('quark')?'quarks':type==='Higgs boson'?'scalar bosons':type.includes('boson')||['Photon','Gluon'].includes(type)?'gauge vector bosons':section===model||type==='Positron'?'leptons':''
+     const aliases=type.endsWith('quark')?'quarks':type==='Higgs boson'?'scalar bosons':type.includes('boson')||['Photon','Gluon'].includes(type)?'gauge vector bosons':['Electron','Muon','Tau','Positron'].includes(type)||type.endsWith('neutrino')?'leptons':''
      const sign=type==='W+ boson'?'w plus w+':type==='W− boson'?'w minus w-':''
      const family=mesons[type]?'mesons '+mesons[type][4]:baryons[type]?'baryons':''
-     const text=normalize([name,type,type+'s',section,record?.group,record?.constellation,matterSymbols[type],matterNotes[type],aliases,sign,family].join(' '))
+     const text=normalize([name,type,type+'s',section,record?.group,record?.constellation,matterSymbols[type],matterNotes[type],aliases,sign,family,family?"composite particles":aliases&&!["Positron","Electron antineutrino"].includes(type)?"standard model":""].join(' '))
      return words.every(w=>text.includes(w))
     })
    }else list=isCatalog?catalogItems.filter(t=>!filter.value||filter.value===t.section):presets.filter(t=>t.section===title)
    const grid=document.createElement('div')
    grid.className='matterCards'
-   if(!q&&title==='Composite Particles'){
-    for(const [heading,family] of [['Mesons',mesons],['Baryons',baryons]]){
-     const label=document.createElement('h4')
-     label.textContent=heading
-     grid.append(label,...list.filter(item=>Object.hasOwn(family,item.type)).map(card))
-    }
-   }else grid.append(...list.map(card))
-   if(!list.length)grid.innerHTML='<p role="status">No matches. Try another name or symbol.</p>'
+   grid.append(...list.map(card))
+   if(q){
+    periodicElements.forEach((el,z)=>{
+     if(!el)return
+     const [symbol,name,,,family,a]=el
+     const words=normalize([name,symbol,'elements',name==='Aluminium'?'aluminum':name==='Caesium'?'cesium':''].join(' ')).split(' ')
+     if(!(q===String(z)||words.some(w=>w===q||(q.length>=3&&w.startsWith(q)))))return
+     const atom=atomSpec(z,a,z)
+     const item=card({name:name+' · '+symbol+'-'+a,type:'Atom',atom,section:'Elements',color:atom.color})
+     item.querySelector('small').textContent='Neutral atom · Z '+z
+     grid.append(item)
+    })
+   }
+   if(!grid.childElementCount)grid.innerHTML='<p role="status">No matches. Try another name or symbol.</p>'
    box.append(grid)
-   if(!q&&title==='Composite Particles')box.insertAdjacentHTML('afterbegin','<small class="catalogNote">Each hadron moves as one body. Only free neutrons have simulated decay.</small>')
    if(!q&&title==='Planets')box.insertAdjacentHTML('afterbegin','<small class="catalogNote">Some presets use Solar System maps as examples.</small>')
    if(isCatalog)box.insertAdjacentHTML('afterbegin','<small class="catalogNote">'+list.length+' objects · Extended structures move as one mass. Historical bursts stay in the explorer.</small>')
   }
@@ -1046,7 +1165,7 @@ function openMatter(){
 }
 add.onclick=()=>solar()?addSolar():openMatter()
 hint.onclick=()=>{pending=null;hint.hidden=true}
-help.onclick=()=>solar()?$("#methods").click():dialog('<b>Orbythron · Model guide</b><p>Drag a body to move it at fixed depth. Time holds during the move and velocity stays unchanged. Tap overlapping bodies to cycle through them, then drag your selection. On touchscreens, use two fingers to pan or pinch to zoom.</p><p><b>Camera shortcuts</b><br>Right-drag, Shift + middle-drag or drag empty space to orbit. Middle-drag or Shift + left-drag to pan. Scroll to zoom at the pointer. F centers the selection. Home fits the scene. The floating ×, Remove and Delete remove the selected body. Close keeps it in the scene. Esc cancels a move or closes details. Click a body to inspect it. The crosshair resets the camera. Length (lu), mass and time (tu) use illustrative scales. |g| measures local gravitational acceleration. Trails record simulated motion only. Initial circular speeds use the current G. A live gravity change preserves existing momentum. Gravity uses Plummer softening (2 lu for stellar pairs, 10 lu otherwise) and a smaller step during close encounters. In 1PN mode the test-body correction is omitted for star–star pairs, compactness above 0.1 or relative speed above 0.5 c.</p><p>Under Display, toggle the 3D grid. Grid colors follow X (red), Y (green), Z (blue). Spacing adapts to zoom. Each frame shows a spatial slice at the current time.</p><p>Curvature shows an exaggerated gravity well for up to 12 dominant masses. Its depth is normalized for visibility, including in classical models. This visual convention does not alter trajectories or solve the metric. The readout uses the isolated Schwarzschild exterior estimate 𝒦 = 48(GM/c²)²/r⁶ for the most massive source, treating simulation distance as areal radius. It omits other fields and stellar interiors. Units are inverse fourth powers of sandbox length. Special relativity alone has flat spacetime.</p><p>Choose Relativistic orbit for a close stellar pass. Reset between comparisons. Newtonian leapfrog and discrete Lagrangian kick–drift approximate the same classical laws. Special relativity changes the momentum–velocity relation. Einstein gravity uses a first post-Newtonian test-body correction near stars, valid only at low compactness and low v/c. No full spacetime evolution.</p><p>Quantum mode uses the analytic hydrogen ground state, sampling |ψ|² ∝ exp(−2r/a₀). Add Hydrogen or use Atomic laboratory. The cloud follows its proton. Other bodies stay classical. No many-body quantum dynamics.</p><p>ΛCDM uses a flat Friedmann background, starting today at a = 1. Matter 0.315, radiation 0.00009 and vacuum 0.68491. Expansion stretches positions and redshifts peculiar momentum. Arrows show expansion, purple for acceleration and cyan for deceleration. Dark energy changes the vacuum term. Local gravity is a separate scaled approximation. Tracers do not change background density. </p><p>Strong forces use springs and a short-range potential. Massless tracers move at c without interacting. The gluon is a visual marker only. Gravitons are hypothetical. Quasars represent active galactic nuclei with compressed mass scales. Disks and jets are illustrative. No horizon capture or radiation transport is modeled. Weak decay is a timed neutron conversion without an antineutrino. No collisions, chemistry or quantitative predictions. Extreme constants can exceed model validity.</p>')
+help.onclick=()=>solar()?$("#methods").click():dialog('<b>Orbythron · Model guide</b><p>Drag a body to move it at fixed depth. Time holds during the move and velocity stays unchanged. Tap overlapping bodies to cycle through them, then drag your selection. On touchscreens, use two fingers to pan or pinch to zoom.</p><p><b>Camera shortcuts</b><br>Right-drag, Shift + middle-drag or drag empty space to orbit. Middle-drag or Shift + left-drag to pan. Scroll to zoom at the pointer. F centers the selection. Home fits the scene. The floating ×, Remove and Delete remove the selected body. Close keeps it in the scene. Esc cancels a move or closes details. Click a body to inspect it. The crosshair resets the camera. Length (lu), mass and time (tu) use illustrative scales. |g| measures local gravitational acceleration. Trails record simulated motion only. Initial circular speeds use the current G. A live gravity change preserves existing momentum. Gravity uses Plummer softening (2 lu for stellar pairs, 10 lu otherwise) and a smaller step during close encounters. In 1PN mode the test-body correction is omitted for star–star pairs, compactness above 0.1 or relative speed above 0.5 c.</p><p>Under Display, toggle the 3D grid. All three directions are light grey. Spacing adapts to zoom. Each frame shows a spatial slice at the current time.</p><p>Curvature shows an exaggerated gravity well for up to 12 dominant masses. Its depth is normalized for visibility, including in classical models. This visual convention does not alter trajectories or solve the metric. The readout uses the isolated Schwarzschild exterior estimate 𝒦 = 48(GM/c²)²/r⁶ for the most massive source, treating simulation distance as areal radius. It omits other fields and stellar interiors. Units are inverse fourth powers of sandbox length. Special relativity alone has flat spacetime.</p><p>Choose Relativistic orbit for a close stellar pass. Reset between comparisons. For these position-dependent potentials, the discrete Lagrangian and Newtonian equations share the same second-order Verlet update. Special relativity changes the momentum–velocity relation. Einstein gravity uses a first post-Newtonian test-body correction near stars, valid only at low compactness and low v/c. No full spacetime evolution.</p><p>Quantum mode uses the analytic hydrogen ground state, sampling |ψ|² ∝ exp(−2r/a₀). Add Hydrogen or use Atomic laboratory. One-electron ions also use a scaled 1s density. The Elements panel uses NUBASE2026 neutral-atom half-lives. A faded marker indicates a sampled decay. Its mass stays in the model for comparison. No daughter chains are generated. Other bodies stay classical. No many-body quantum dynamics.</p><p>ΛCDM uses a flat Friedmann background, starting today at a = 1. Matter 0.315, radiation 0.000092 and vacuum 0.684908. H₀ rescales all reference densities together. Expansion stretches positions and redshifts peculiar momentum. Arrows show expansion, purple for acceleration and cyan for deceleration. Dark energy changes the vacuum term. Local gravity is a separate scaled approximation. Background tracers do not attract each other or change the mean density. </p><p>Strong forces use springs and a short-range potential. Massless tracers move at c without interacting. The gluon is a visual marker only. Gravitons are hypothetical. Quasars represent active galactic nuclei with compressed mass scales. Disks and jets are illustrative. No horizon capture or radiation transport is modeled. Weak decay samples an exponential free-neutron lifetime and an approximate allowed β spectrum with proton recoil and a massless electron antineutrino. The lifetime uses the Elements clock. No angular correlations, radiative corrections or bound nuclear reactions. Other particle lifetimes are unresolved. No collisions, chemistry or quantitative predictions. Extreme constants can exceed model validity.</p>')
 let pointer=null,gesture
 c.onauxclick=e=>{if(e.button===1)e.preventDefault()}
 c.onpointerdown=e=>{
@@ -1099,11 +1218,13 @@ if(autoOrbit&&!launch&&H(e.x-x,e.y-y)<5){
  const velocity=circularLaunch(pending.type,a,b,d)
  if(velocity)[u,v,w]=velocity
 }
-if(!launchMatter(pending.type,a,b,d,u,v,w)){
+if(!launchMatter(pending.type,a,b,d,u,v,w,pending.atom)){
  hint.textContent='Launch speed must be below c. Shorten the drag or click here to cancel.';return
 }
 selected=items[n]
 if(pending.record)applyCatalog(selected,pending)
 hint.click()}
 else if(H(e.x-x,e.y-y)<5&&solar())pickSolar(x,y);else if(H(e.x-x,e.y-y)<5)selected=items.filter(p=>p.sr&&H(p.sx-x,p.sy-y)<p.sr+10).sort((a,b)=>b.d-a.d)[0]}
-installLabels();buildAtlas();initFlight();initAtlas();skyInit();onresize=resize;resize();restart();requestAnimationFrame(draw)
+installLabels();buildAtlas();initFlight();initAtlas();skyInit();
+$('#inspect').onclick=()=>{if(selected)selected.atom?inspectAtom(selected):inspect(selected.name,selected)}
+onresize=resize;resize();restart();requestAnimationFrame(draw)

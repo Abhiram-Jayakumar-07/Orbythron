@@ -10,6 +10,8 @@ Orbythron is an interactive 3D universe simulator for desktop and mobile browser
 - **Find compact objects.** In **Explore catalog**, filter by black holes, neutron stars, magnetars or quasars. Choose **Locate in observable universe** to center the map on an object. The **Compact objects** layer toggles these markers.
 - **Explore cosmic time.** Choose **Cosmic expansion**, move the time slider, and toggle the comoving view to compare how the same structures appear in different coordinate systems.
 - **Run an experiment.** In Sandbox, pause the simulation, choose **Add matter**, then drag on the canvas to launch an object. Advance one step at a time to inspect its motion.
+- In **Add Matter → Particles**, select a Standard Model particle or scroll down to mesons, baryons, dark matter and the hypothetical graviton.
+- In **Add Matter → Elements**, select a periodic table tile or enter the proton count **Z**, mass number **A** and electron count. To compare carbon-12 with carbon-14, keep Z and electrons at 6 and change A from 12 to 14.
 - **Try Incursion.** Orbythron’s take on colliding universes is loosely inspired by the concept of incursions in the Marvel Cinematic Universe. At the bottom of the sidebar, choose two or three universes including ours, then select **Begin incursion**. Click or tap a planet to visit its surface. Press **Esc** or select **Return to space** to return to the overview.
 
 ## Controls
@@ -31,6 +33,8 @@ In intergalactic flight, use A / D to move sideways and Q / E to move vertically
 The catalog contains selected astronomical objects. Galaxy shapes, dust and starlight are illustrative. Some views compress distances or enlarge bodies for visibility. The dark matter layer illustrates a model of its distribution.
 
 The sandbox includes classical mechanics, relativistic approximations, a hydrogen 1s model and ΛCDM expansion. These models have different assumptions and scales. Treat the results as educational simulations. Precision orbit prediction and research measurements require independent validation.
+
+The Elements panel uses 3,722 nuclear ground-state records from [NUBASE2026](https://doi.org/10.1088/1674-1137/aebced). For neutral atoms with a numerical half-life, the nuclear clock tracks the probability that the parent survives and samples one decay time. A faded marker keeps its mass for comparison. The simulation omits daughter chains and ion-specific lifetimes. One-electron atoms and ions use an approximate 1s cloud in quantum mode.
 
 The compact-object layer contains 45 targets, including 3 black holes, 34 neutron stars (20 of them magnetars) and 8 quasars. Neutron-star data draw on the [ATNF Pulsar Catalogue](https://www.atnf.csiro.au/research/pulsar/psrcat/) and [McGill Magnetar Catalog](https://www.physics.mcgill.ca/~pulsar/magnetar/main.html). Individual entries link to sources. Distances are estimates, and spin periods reflect published measurements. Disks, jets and magnetic fields are artistic interpretations.
 

@@ -32,6 +32,7 @@ for(let key of ['pos','vel'])for(let j=0;j<3;j++){
 let offset=items.reduce((v,p)=>v+p.mu*p[key][j],0)/total
 for(let p of items)p[key][j]-=offset}
 target.innerHTML=['Overview',...items.map(p=>p.name)].map(n=>'<option>'+n+'</option>').join('')
+if(M()===2)transformMomenta(true)
 edited=M()!==0||ratio('G')!==1||!grav.checked;carry=0;solarGravity();baseline=energy();mapSolar()
 }
 function solarGravity(){
@@ -39,6 +40,7 @@ for(let p of items)p.acc=[0,0,0]
 if(!grav.checked)return
 for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
 let p=items[i],q=items[j],d=q.pos.map((x,k)=>x-p.pos[k]),r=Math.hypot(...d)
+if(!r){pause(false);hint.hidden=false;hint.textContent='Coincident point masses. Reset the Solar System.';return false}
 for(let k=0;k<3;k++){let f=ratio("G")*d[k]/(r*r*r);p.acc[k]+=q.mu*f;q.acc[k]-=p.mu*f}
 if(M()===3&&i===0){
 let v=q.vel.map((x,k)=>x-p.vel[k]),mu=p.mu*ratio('G'),h=mu/(r**3*(299792.458*ratio('c'))**2),dot=d.reduce((s,x,k)=>s+x*v[k],0)
@@ -53,13 +55,22 @@ return E}
 function advanceSolar(days){
 carry+=days
 while(carry>=solarStep){
-let h=daySec*solarStep
-for(let p of items){
-for(let k=0;k<3;k++)p.vel[k]+=(M()===1?1:.5)*h*p.acc[k]
-let gamma=M()===2?Math.hypot(1,Math.hypot(...p.vel)/(299792.458*ratio('c'))):1
-for(let k=0;k<3;k++)p.pos[k]+=p.vel[k]*h/gamma}
-solarGravity()
-if(M()!==1)for(let p of items)for(let k=0;k<3;k++)p.vel[k]+=.5*h*p.acc[k]
+const h=daySec*solarStep/4
+for(let n=0;n<4;n++){
+ for(let p of items){
+  for(let k=0;k<3;k++)p.vel[k]+=.5*h*p.acc[k]
+  const v=velocity(p)
+  for(let k=0;k<3;k++)p.pos[k]+=v[k]*h
+ }
+ if(solarGravity()===false){carry=0;mapSolar();return}
+ const half=M()===3?items.map(p=>p.vel.slice()):null
+ for(let p of items)for(let k=0;k<3;k++)p.vel[k]+=.5*h*p.acc[k]
+ if(half){
+  solarGravity()
+  items.forEach((p,i)=>{for(let k=0;k<3;k++)p.vel[k]=half[i][k]+.5*h*p.acc[k]})
+  solarGravity()
+ }
+}
 time+=solarStep;carry-=solarStep}
 mapSolar()}
 function mapSolar(){

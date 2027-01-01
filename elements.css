@@ -1,0 +1,62 @@
+/* Add Matter */
+body dialog:has(#matterPicker #atomBuilder){width:min(1140px,96vw);padding:18px}
+#matterPicker #matterPanel #matterList:has(.particleChart){max-height:clamp(340px,calc(94dvh - 310px),640px)}
+#matterPanel #matterList:has(#atomBuilder){max-height:clamp(350px,calc(94dvh - 295px),840px)}
+#matterPicker #matterList .particleSection{font:600 16px/1.2 system-ui;margin:20px 0 10px;color:#e2e8ff;grid-column:1/-1}
+#matterPicker #matterList .particleSection:first-child{margin-top:0}
+#matterList .categoryNote{margin:0 0 8px}
+#matterList .subgroup{grid-column:1/-1;color:#aab8d4;letter-spacing:.5px}
+.tableScroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#68789b #151e30;padding:2px 2px 5px}
+.periodic{display:grid;min-width:640px;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;grid-template-rows:16px repeat(9,clamp(35px,4.7dvh,46px));text-align:center}
+.periodic .range,.periodic .groupNumber{align-self:center;color:#acbbd9;font:500 11px system-ui}
+.periodic .range{font-size:10px;color:#c7c5ed}
+#matterPicker .elementCell{border-radius:6px;padding:1px 0 3px;gap:0;display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;line-height:1.1;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,#0d1426);border:1px solid color-mix(in srgb,var(--tone) 38%,transparent)}
+#matterPicker .elementCell span{font:500 10px/1.15 system-ui;opacity:.88}
+#matterPicker .elementCell strong{font:650 15px/1.2 system-ui}
+#matterPicker .elementCell:is(:hover,[aria-pressed=true]){background:var(--tone);color:#091529;box-shadow:0 0 0 1px var(--tone)}
+.elementLegend{display:flex;flex-wrap:wrap;gap:5px 13px;color:#c8d2e7;font-size:11px;margin:6px 2px 12px}
+.elementLegend span:before{content:"";display:inline-block;background:var(--tone);width:7px;height:7px;vertical-align:middle;border-radius:2px;margin-right:5px}
+#atomBuilder{padding:13px 15px;background:#090f20a8;border:1px solid #54638778;border-radius:14px;margin:0}
+#atomBuilder label{font:500 13px system-ui;color:#c1cde6;text-transform:none;letter-spacing:0;margin:0}
+#atomBuilder input{appearance:auto;width:100%;font:500 16px system-ui;min-width:0;height:38px;display:block;margin:5px 0 0;border-radius:7px;cursor:text;padding:6px 10px;background:#1b2741;color:white;border:1px solid #425477}
+#atomBuilder input:before{display:none}
+#atomBuilder button{font:600 14px system-ui;padding:9px 13px;border-radius:8px}
+#atomBuilder .primary{min-height:43px;min-width:130px}
+#atomBuilder .primary:disabled{opacity:.4;cursor:not-allowed}
+#atomBuilder #neutralize{font-size:12px;color:#b8d9ff;background:none;padding:5px 9px}
+.builderTitle,.atomSummary,.isotopeTime{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.builderTitle h4{font:600 16px system-ui;margin:0}
+.atomNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0}
+.atomSummary{font:13px/1.5 system-ui;color:#c5d2e8}
+#atomPreview strong{font-size:16px}
+#atomBuilder details{border:none;padding:8px 0 0}
+#atomBuilder small{margin:7px 0 0}
+#atomBuilder summary,#survivalPreview{font-size:12px;color:#aacaee}
+#atomRate{width:auto;padding:5px 10px;font-size:13px}
+.isotopeTime{margin-top:11px;border-top:1px solid #34405b;padding-top:9px}
+#matterPicker .tableTip{display:none}
+#matterPicker .jumpAtom{display:flex;padding:5px 10px;font-size:13px}
+body #info:has(.atomReadout){width:min(335px,94vw);overflow-wrap:anywhere}
+@media(max-width:990px){
+ #matterPicker .tableTip{display:block;margin-bottom:6px}
+ #matterPicker .jumpAtom{display:flex;padding:5px 10px;font-size:13px}
+ .periodic{min-width:812px;grid-template-rows:16px repeat(9,43px)}
+}
+@media(max-width:740px){
+ #matterPicker #matterPanel #matterList:has(.particleChart),#matterPanel #matterList:has(#atomBuilder){max-height:none}
+ #matterMenu{position:static}
+ body dialog:has(#matterPicker #atomBuilder){padding:12px}
+ .atomSummary{align-items:stretch;flex-direction:column}
+ #atomBuilder{padding:10px}
+ #atomBuilder label{font-size:11px}
+ #atomBuilder input{padding:5px}
+ #atomBuilder #neutralize{font-size:11px}
+ .builderTitle h4{font-size:14px}
+ #atomBuilder .atomNumbers{gap:5px}
+ #matterPicker .periodic{gap:4px;min-width:840px}
+ #matterPicker:has(#atomBuilder) .matterHead{position:sticky;top:-13px;padding:6px 0;z-index:1;background:#161e34}
+ #atomBuilder{scroll-margin-top:56px}
+ #matterPicker .elementLegend{font-size:10px;gap:4px 9px}
+}
+@media(max-height:650px){#matterPicker #matterPanel #matterList:has(.particleChart),#matterPanel #matterList:has(#atomBuilder){max-height:none}#matterList:has(.particleChart) .matterCards{max-height:none}}
+

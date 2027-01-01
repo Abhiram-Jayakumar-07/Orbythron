@@ -9,7 +9,12 @@ function addSolar(){
 dialog('<b>Add an orbiting body</b><p>Initial circular orbit in the ecliptic, relative to the Sun. Existing planets perturb the trajectory.</p><form><select id=kind><option>Asteroid</option><option>Moon</option><option>Planet</option><option>Dark matter</option></select><div class=row>Radius · au<input type=number id=radius min=".2" max="50" value="2.6" step="any" required></div><div class=row>Mass · kg<input id=massKg type=number min="1" max="1e27" step=any value="1e15" required></div><button class=primary>Insert body</button></form>')
 dlg.querySelector('form').onsubmit=e=>{e.preventDefault()
 let a=+$('#radius').value*AUkm,s=items[0],t=$('#kind').value,p=make(t,0,0,0,0,t+' '+items.length,6)
-p.mu=6.6743e-20*+$('#massKg').value;p.pos=s.pos.slice();p.pos[0]+=a;p.vel=s.vel.slice();p.vel[1]+=grav.checked?Math.sqrt((s.mu+p.mu)*ratio('G')/a):0
+p.mu=6.6743e-20*+$('#massKg').value;p.pos=s.pos.slice();p.pos[0]+=a;p.vel=velocity(s);p.vel[1]+=grav.checked?Math.sqrt((s.mu+p.mu)*ratio('G')/a):0
+if(M()===2){
+ const beta=Math.hypot(...p.vel)/(299792.458*ratio('c'))
+ if(beta>=1){items.pop();alert('The requested orbital speed exceeds c.');return}
+ p.vel=p.vel.map(x=>x/Math.sqrt(1-beta*beta))
+}
 if(items.slice(0,-1).some(b=>Math.hypot(...b.pos.map((x,k)=>x-p.pos[k]))<1e4)){items.pop();alert('Too close to another body. Choose a different radius.');return}
 target.add(new Option(p.name));selected=p;updateSolar();mapSolar();dlg.close()}}
 function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
